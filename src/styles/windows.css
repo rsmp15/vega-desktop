@@ -4,12 +4,6 @@ body.platform-windows {
   --win-panel: color-mix(in srgb, var(--surface-container-lowest) 78%, transparent);
 }
 
-.platform-windows .sidebar {
-  background: linear-gradient(165deg, color-mix(in srgb, var(--primary) 5%, transparent), transparent 40%),
-    var(--surface-container-lowest);
-  border-right-color: var(--win-hairline);
-}
-
 .platform-windows .nav-group {
   gap: clamp(2px, 1vh - 4px, 5px);
 }
@@ -26,11 +20,6 @@ body.platform-windows {
 
 .platform-windows .nav-item.active .nav-icon {
   color: var(--primary);
-}
-
-.platform-windows .nav-item.active::before {
-  left: 3px;
-  height: 14px;
 }
 
 .platform-windows .topbar :is(.search-container, .provider-switcher-button) {
@@ -152,4 +141,229 @@ body.platform-windows {
   border-radius: 22px;
   height: 40px;
   padding-inline: 16px;
+}
+
+/* A tinted layer behind the rail keeps its glass visible over flat themes. */
+.platform-windows .layout-root {
+  background:
+    radial-gradient(ellipse 280px 52vh at left top, color-mix(in srgb, var(--primary) 14%, transparent), transparent),
+    radial-gradient(ellipse 220px 40vh at left bottom, rgb(64 128 255 / 14%), transparent),
+    var(--background);
+}
+
+.platform-windows .sidebar {
+  margin: 10px 0 10px 10px;
+  height: calc(100% - 20px);
+  border: 1px solid var(--win-hairline);
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--surface-container) 48%, transparent);
+  backdrop-filter: blur(24px) saturate(145%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 6%);
+}
+
+.platform-windows .sidebar-nav {
+  overflow-y: auto;
+  padding-inline: 2px;
+  scrollbar-width: thin;
+}
+
+.platform-windows .sidebar:not(.collapsed) .nav-item {
+  min-height: 46px;
+}
+
+.platform-windows .sidebar .animated-nav-icon-filled,
+.platform-windows .sidebar .animated-nav-icon.is-active .animated-nav-icon-outline {
+  opacity: 0;
+}
+
+.platform-windows .sidebar .animated-nav-icon-outline,
+.platform-windows .sidebar .animated-nav-icon.is-active .animated-nav-icon-filled {
+  opacity: 1;
+}
+
+.platform-windows .sidebar .nav-icon-stroke {
+  stroke-width: 1.7;
+  animation: none;
+}
+
+.platform-windows .nav-item.active::before {
+  display: none;
+}
+
+.platform-windows .topbar.scrolled {
+  border-radius: 0 0 22px 22px;
+  background: var(--win-panel);
+  backdrop-filter: blur(24px) saturate(135%);
+  border-color: var(--win-hairline);
+}
+
+.platform-windows :is(.provider-dropdown, .search-suggestions-dropdown) {
+  border-radius: 18px;
+  box-shadow: 0 14px 40px rgb(0 0 0 / 25%);
+}
+
+.platform-windows :is(.downloads-page, .downloads-series-page, .search-page) {
+  padding: 10px clamp(12px, 2.5vw, 40px) 48px;
+}
+
+.platform-windows :is(.downloads-page, .downloads-series-page, .search-page) .page-title {
+  font: 720 clamp(32px, 3vw, 46px)/1.15 var(--font-family-display);
+  letter-spacing: -0.04em;
+}
+
+.platform-windows :is(.downloads-page, .downloads-series-page, .search-page) .section-title {
+  font: 650 22px/1.3 var(--font-family-display);
+  letter-spacing: -0.025em;
+}
+
+.platform-windows .search-page-header-container {
+  margin: 22px 0 30px;
+}
+
+.platform-windows .search-page :is(.search-page-form, .search-page-form-wrapper) {
+  max-width: none;
+  min-width: 0;
+}
+
+.platform-windows .search-page-form-inner {
+  height: 50px;
+  padding-inline: 18px 8px;
+  border-radius: 17px;
+  border-color: var(--win-hairline);
+}
+
+.platform-windows .search-page-form-inner:focus-within {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 42%, transparent);
+}
+
+.platform-windows .search-page-input {
+  font-size: 16px;
+}
+
+.platform-windows .search-page-submit {
+  height: 50px;
+  border-radius: 25px;
+  padding-inline: 26px;
+}
+
+.platform-windows .search-page .search-grid {
+  margin-top: 16px;
+  gap: 18px;
+}
+
+/* Keep captions for missing artwork, episode progress and touch input. */
+@media (hover: hover) {
+  .platform-windows .post-card:not(.post-card-landscape, .post-card-square):has(.post-image):not(:has(.post-subtitle, .post-progress-bar-container)) {
+    position: relative;
+
+    & .post-copy {
+      position: absolute;
+      inset: auto 0 0;
+      padding: 38px 12px 12px;
+      border-radius: 0 0 14px 14px;
+      background: linear-gradient(transparent, rgb(0 0 0 / 92%));
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    & .post-title {
+      color: white;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    &:is(:hover, :focus-within, .tv-focus) .post-copy {
+      opacity: 1;
+    }
+  }
+}
+
+.platform-windows .downloads-section-heading {
+  justify-content: flex-start;
+  gap: 10px;
+}
+
+.platform-windows .downloads-count-chip {
+  padding: 3px 9px;
+  background: var(--surface-container-high);
+  color: var(--on-surface-variant);
+  font-variant-numeric: tabular-nums;
+}
+
+.platform-windows :is(.active-download-card, .downloaded-episode-row) {
+  border-radius: 20px;
+}
+
+.platform-windows :is(.active-download-card, .downloaded-episode-row):not(:hover, :focus-within, :has(.tv-focus)) {
+  border-color: var(--win-hairline);
+  background: color-mix(in srgb, var(--surface-container-high) 66%, var(--background));
+}
+
+.platform-windows :is(.download-row-poster, .episode-search-field, .episode-sort-button) {
+  border-radius: 13px;
+}
+
+.platform-windows :is(.download-action-button, .downloads-series-back, .download-library-delete, .episode-download-action, .search-action-btn) {
+  border-radius: 999px;
+}
+
+.platform-windows .download-row-meta {
+  font-variant-numeric: tabular-nums;
+}
+
+.platform-windows .download-library-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 14px;
+}
+
+.platform-windows .download-library-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 50px 12px 12px;
+  border-radius: 20px;
+  background: var(--surface-container-low);
+  box-shadow: inset 0 0 0 1px var(--win-hairline);
+}
+
+.platform-windows .download-library-poster {
+  width: 74px;
+  flex: none;
+  border-radius: 12px;
+}
+
+.platform-windows .download-library-copy {
+  padding: 0;
+}
+
+.platform-windows .download-library-copy h3 {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+}
+
+.platform-windows .download-library-delete {
+  top: 12px;
+  right: 10px;
+}
+
+.platform-windows .download-library-card:focus-within .download-library-delete {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .platform-windows .post-copy {
+    transition: opacity 180ms ease;
+  }
+
+  .platform-windows :is(.download-library-card, .search-grid .post-card) {
+    transition: transform 220ms cubic-bezier(.2,.75,.25,1), background-color 180ms ease;
+  }
+
+  .platform-windows :is(.download-library-card, .search-grid .post-card):hover {
+    transform: translateY(-3px);
+  }
 }

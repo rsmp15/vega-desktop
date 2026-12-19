@@ -15,6 +15,7 @@ import { FocusContext, useFocusable } from "@noriginmedia/norigin-spatial-naviga
 import { resume, setFocus } from "@noriginmedia/norigin-spatial-navigation-core";
 import { fetchIMDbSuggestions, type IMDbSuggestion } from "../lib/services/imdbSuggestions";
 import {
+  buildPostContentUrl,
   clearRowScrollLeft,
   clearSearchViewState,
   getSearchViewState,
@@ -22,7 +23,39 @@ import {
   saveSearchViewState,
 } from "../lib/searchCache";
 import { settingsStorage } from "../lib/storage";
+import { isWindowsPlatform } from "../components/layout/WindowControls";
+import { PostCardItem } from "../components/home/PostCardItem";
+import { useHomePageData } from "../lib/hooks/useHomePageData";
+import useContentStore from "../lib/zustand/contentStore";
 import "./SearchPage.css";
+
+// Reuse the current provider's cached shelf without starting a search or a fetch.
+const SearchBrowse = ({ children }: React.PropsWithChildren) => {
+  const provider = useContentStore(state => state.provider);
+  const navigate = useNavigate();
+  const { data } = useHomePageData({ provider, enabled: false });
+  const posts = React.useMemo(() => {
+    const seen = new Set<string>();
+    return data?.flatMap(row => row.Posts || []).filter(post => {
+      if (!post?.link || !post.image || seen.has(post.link)) return false;
+      seen.add(post.link);
+      return true;
+    }).slice(0, 24);
+  }, [data]);
+
+  if (!posts?.length) return children;
+  return (
+    <section aria-label="Browse titles">
+      <h2 className="section-title">Explore {provider.display_name}</h2>
+      <div className="search-grid">
+        {posts.map(post => {
+          const href = buildPostContentUrl(post, provider.value);
+          return <PostCardItem key={post.link} post={post} href={href} onClick={() => navigate(href)} />;
+        })}
+      </div>
+    </section>
+  );
+};
 
 const FocusableSuggestionItem: React.FC<{
   item: IMDbSuggestion;
@@ -73,6 +106,7 @@ const FocusableSuggestionItem: React.FC<{
 export const SearchPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const query = searchParams.get("q") || "";
+  const Browse = isWindowsPlatform() ? SearchBrowse : React.Fragment;
   const normalizedQuery = normalizeSearchQuery(query);
   const navigate = useNavigate();
   const [localQuery, setLocalQuery] = useState(query);
@@ -248,6 +282,7 @@ export const SearchPage: React.FC = () => {
 
   return (
     <div className="search-page" ref={pageRef}>
+      {isWindowsPlatform() && <h1 className="page-title">Search</h1>}
       <div className="search-page-header-container">
         <div className="search-page-form-wrapper">
           <form className="search-page-form" onSubmit={handleSearch}>
@@ -351,16 +386,18 @@ export const SearchPage: React.FC = () => {
       </div>
 
       {!query ? (
-        <section className="empty-view" aria-labelledby="search-empty-title">
-          <Search size={40} className="empty-view-icon" aria-hidden="true" />
-          <h2 id="search-empty-title" className="empty-view-title">
-            Search all providers
-          </h2>
-          <p className="empty-view-text">
-            Results from every installed provider show up here, one row per
-            provider.
-          </p>
-        </section>
+        <Browse>
+          <section className="empty-view" aria-labelledby="search-empty-title">
+            <Search size={40} className="empty-view-icon" aria-hidden="true" />
+            <h2 id="search-empty-title" className="empty-view-title">
+              Search all providers
+            </h2>
+            <p className="empty-view-text">
+              Results from every installed provider show up here, one row per
+              provider.
+            </p>
+          </section>
+        </Browse>
       ) : (
         <div className="search-results-meta">
           <p>
