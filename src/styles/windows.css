@@ -334,6 +334,25 @@ body.platform-windows {
   }
 }
 
+.platform-windows .layout-root:has(.content-detail-page) {
+  background: var(--surface-container);
+}
+
+.platform-windows .layout-root:has(.content-detail-page) .sidebar {
+  border-right-color: transparent;
+  box-shadow: none;
+}
+
+.platform-windows .layout-main:has(.content-detail-page) {
+  padding-top: 10px;
+  background: transparent;
+}
+
+.platform-windows .layout-content:has(> .content-detail-page) {
+  border-radius: 14px 0 0 14px;
+  background: var(--background);
+}
+
 /* Title artwork and controls share the same center line as the phone layout. */
 .platform-windows .content-detail-page {
   --detail-gutter: clamp(14px, 2vw, 32px);
@@ -341,7 +360,7 @@ body.platform-windows {
 }
 
 .platform-windows .content-hero {
-  border-radius: 26px;
+  border-radius: 0;
   overflow: clip;
   background: var(--detail-surface-low);
 }
