@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import * as Dialog from '@radix-ui/react-dialog';
+import * as Dialog from '../liquid-glass/glass-dialog';
 import { doesFocusableExist, setFocus } from '@noriginmedia/norigin-spatial-navigation-core';
 import {
   LuCircleAlert as AlertCircle,

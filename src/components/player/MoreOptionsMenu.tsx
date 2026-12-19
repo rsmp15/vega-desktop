@@ -1,12 +1,13 @@
+import { PlaybackMenu } from "./PlaybackMenu";
+import { Plus, Copy } from "../BitChordIcons";
+import { Switch } from "../liquid-glass/controls/Switch";
 import React, { useRef, useState, useEffect } from "react";
 import { useFocusable, FocusContext } from "@noriginmedia/norigin-spatial-navigation-react";
 import {
   LuZoomIn as ZoomIn,
   LuMinus as Minus,
-  LuPlus as Plus,
   LuKeyboard as Keyboard,
   LuExternalLink as ExternalLink,
-  LuCopy as Copy,
   LuSun as Sun,
 } from "react-icons/lu";
 import { FocusableButton } from "../layout/FocusableButton";
@@ -80,11 +81,9 @@ export const MoreOptionsMenu: React.FC<MoreOptionsMenuProps> = ({
     setIsEditingZoom(false);
   };
 
-  const stop = (e: React.MouseEvent) => e.stopPropagation();
-
   return (
     <FocusContext.Provider value={focusKey}>
-      <div ref={menuRef} className="inline-menu right wide" onClick={stop}>
+      <PlaybackMenu ref={menuRef} className="right wide" label="Playback options">
         <div className="inline-menu-zoom-row">
           <div className="inline-menu-zoom-label">
             <ZoomIn size={18} />
@@ -175,7 +174,15 @@ export const MoreOptionsMenu: React.FC<MoreOptionsMenuProps> = ({
           </div>
         </div>
 
-        {onToggleAmbient && (
+        {onToggleAmbient && !tvMode && (
+          <Switch className="inline-menu-item playback-ambient" label="Ambient lighting"
+            isSelected={!!ambientEnabled} onChange={onToggleAmbient}>
+            <Sun size={18} />
+            <span>Ambient lighting</span>
+          </Switch>
+        )}
+
+        {onToggleAmbient && tvMode && (
           <FocusableButton
             focusable={true}
             focusKey="MORE_AMBIENT"
@@ -236,7 +243,7 @@ export const MoreOptionsMenu: React.FC<MoreOptionsMenuProps> = ({
             <span>Copy stream link</span>
           </FocusableButton>
         )}
-      </div>
+      </PlaybackMenu>
     </FocusContext.Provider>
   );
 };

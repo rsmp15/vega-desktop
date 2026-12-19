@@ -1,0 +1,128 @@
+:root {
+  --font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-family-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+}
+body, input, select, textarea, button { font-family: var(--font-family); font-optical-sizing: auto; }
+
+.feature-stage { display: contents; }
+.feature-preview { display: none; }
+@media (min-width: 1120px) {
+  :is(.platform-windows,.desktop-web) .feature-stage:has(.feature-preview) {
+    display: grid;
+    grid-template-columns: minmax(0,3fr) repeat(2,minmax(0,1fr));
+    gap: 14px;
+    margin: 92px 44px 32px;
+  }
+  :is(.platform-windows,.desktop-web) .feature-stage:has(.feature-preview) :is(.hero-container,.feature-preview) {
+    margin: 0;
+    width: 100%;
+    position: relative;
+    height: clamp(338px, 25vw, 520px);
+    overflow: hidden;
+    border-radius: 20px;
+    border: 1px solid #ffffff25;
+    background: #141414;
+  }
+  :is(.platform-windows,.desktop-web) .feature-stage:has(.feature-preview) .hero-content {
+    padding: 22px;
+    width: 75%;
+    gap: 14px;
+  }
+  :is(.platform-windows,.desktop-web) .feature-stage:has(.feature-preview) .hero-description { -webkit-line-clamp: 2; }
+  :is(.platform-windows,.desktop-web) .feature-stage:has(.feature-preview) .hero-title { font-size: clamp(28px,3vw,52px); }
+  :is(.platform-windows,.desktop-web) .feature-stage:has(.feature-preview) .hero-logo { max-height: 94px; max-width: 90%; }
+  :is(.platform-windows,.desktop-web) .feature-stage:has(.feature-preview) .hero-dots { bottom: 20px; right: 16px; }
+  :is(.platform-windows,.desktop-web) .feature-stage:has(.feature-preview) + .sliders-section { margin-top: 0; }
+  :is(.platform-windows,.desktop-web) .feature-preview { display: block; cursor: pointer; }
+  .feature-preview img { height: 100%; width: 100%; object-fit: cover; }
+  .feature-preview span {
+    position: absolute;
+    inset: auto 0 0;
+    padding: 56px 15px 20px;
+    background: linear-gradient(transparent,#000e);
+    color: white;
+    font: 600 17px/1.2 var(--font-family-display);
+    text-align: left;
+  }
+  .feature-preview:hover img { filter: brightness(1.13); }
+}
+
+[data-transparency="on"] :is(.platform-windows,.desktop-web) .layout-root {
+  background:
+    radial-gradient(ellipse at 0% 78%, #6a412e, transparent 54%),
+    radial-gradient(ellipse at 66% 5%, #454c22, transparent 58%),
+    linear-gradient(115deg,#28211e,#141615 60%,#30333b);
+}
+[data-transparency="on"] .layout-root .sidebar {
+  background: linear-gradient(150deg,#ffffff08,#100f0e69);
+  border-right: 1px solid #ffffff24;
+  backdrop-filter: blur(26px);
+}
+[data-transparency="on"] .sidebar .rail-search {
+  background: #15151538;
+  border: 1px solid #ffffff29;
+  border-radius: 22px;
+  padding-inline: 5px;
+}
+[data-transparency="on"] .sidebar .nav-item.active .nav-indicator {
+  background: #ffffff20;
+  box-shadow: inset 0 1px #ffffff1c;
+}
+[data-transparency="on"] .layout-root .layout-content {
+  background: linear-gradient(155deg,#0a0b0c88,#0a0a0bbf);
+  box-shadow: inset 0 1px #ffffff23;
+}
+[data-transparency="on"] .cinema.content-detail-page,
+[data-transparency="on"] .cinema.content-detail-page .content-detail-inner { background: transparent; }
+[data-transparency="off"] :is(.layout-root, [role="dialog"], dialog, .download-dialog-overlay) *,
+[data-transparency="off"] :is(.layout-root, [role="dialog"], dialog, .download-dialog-overlay) { backdrop-filter: none !important; }
+[data-transparency="off"] body :is(.content-info-action,.season-select-trigger,.search-page-form-inner,.topbar .search-container,.topbar .provider-switcher-button,.season-select-content,.download-dialog-content,.episode-picker,.content-back-button,.rail-search) {
+  background: #262628;
+  box-shadow: none;
+}
+[data-transparency="off"] .cinema [data-shelf] .episode-copy { mask-image: none; background: #222225; padding-top: 14px; min-height: 146px; }
+
+.cinema .season-row { flex-wrap: wrap; }
+.picker-launch {
+  margin-left: auto; display: flex; align-items: center; gap: 8px;
+  border-radius: 24px; padding: 11px 16px; cursor:pointer;
+  background: #343436; color: white; font-weight: 550;
+}
+.episode-picker {
+  margin: auto; width: min(420px,94vw); max-height: 86vh; overflow: auto;
+  padding: 0; border-radius: 28px; background: #1e1e21f2; color: white;
+  border: 1px solid #ffffff1a; backdrop-filter: blur(26px); color-scheme: dark;
+}
+.episode-picker::backdrop { background: #0009; }
+.episode-picker > div { padding: 12px 18px 22px; }
+.episode-picker > div::before {
+  content: "";
+  display: block;
+  width: 36px;
+  height: 4px;
+  margin: 0 auto 4px;
+  background: #ffffff52;
+  border-radius: 10px;
+}
+.episode-picker :is(header,footer,.picker-filters) { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.episode-picker h2 { font-size: 19px; font-weight: 550; }
+.episode-picker button { color: inherit; cursor: pointer; padding: 8px 0; }
+.episode-picker header button { color: #bbb; font-size: 22px; padding-inline: 8px; }
+.episode-picker .picker-filters { margin: 12px 0 24px; color: #cdcdd4; font-size: 14px; }
+.picker-grid { display: grid; grid-template-columns: repeat(6,1fr); gap: 12px; margin-bottom: 18px; }
+.picker-grid button {
+  position: relative; border-radius: 13px; background: #343437;
+  font-size: 18px; font-weight: 600; aspect-ratio: 1;
+}
+.picker-grid button svg { position: absolute; bottom: 5px; right: 5px; color: #32a0ff; }
+.picker-grid button[aria-pressed="true"] { background: #1266c3; box-shadow: inset 0 0 0 1px #80c2ff; }
+.picker-grid button[aria-pressed="true"] svg { color: white; }
+.episode-picker footer { margin-top: 24px; }
+.episode-picker footer button:last-child { padding: 13px 20px; border-radius: 30px; color: #151517; font-weight: 600; background: white; }
+.episode-picker button:disabled { opacity: .45; cursor: default; }
+.episode-picker a { display: block; padding-block: 6px; color: #77bfff; }
+.episode-picker small, .episode-picker [role=status] { color: #ccc; font-size: 14px; }
+.episode-picker button:hover:not(:disabled), .picker-launch:hover { filter: brightness(1.2); }
+
+/* Keep the visually hidden input inside the label when the browser focuses it. */
+.glass-switch [data-slot=switch-content] { position: relative; display: flex; cursor: pointer; }

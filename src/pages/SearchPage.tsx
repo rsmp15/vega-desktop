@@ -1,7 +1,9 @@
+import { Button } from "@heroui/react/button";
+import { Search } from "../components/BitChordIcons";
+import { isWebBrowser } from "../platform/deviceLayout";
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
-  LuSearch as Search,
   LuX as X,
   LuTv as Tv,
   LuFilm as Film,
@@ -106,7 +108,8 @@ const FocusableSuggestionItem: React.FC<{
 export const SearchPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const query = searchParams.get("q") || "";
-  const Browse = isWindowsPlatform() ? SearchBrowse : React.Fragment;
+  const showBrowse = isWindowsPlatform() || isWebBrowser();
+  const Browse = showBrowse ? SearchBrowse : React.Fragment;
   const normalizedQuery = normalizeSearchQuery(query);
   const navigate = useNavigate();
   const [localQuery, setLocalQuery] = useState(query);
@@ -282,7 +285,7 @@ export const SearchPage: React.FC = () => {
 
   return (
     <div className="search-page" ref={pageRef}>
-      {isWindowsPlatform() && <h1 className="page-title">Search</h1>}
+      {showBrowse && <h1 className="page-title">Search</h1>}
       <div className="search-page-header-container">
         <div className="search-page-form-wrapper">
           <form className="search-page-form" onSubmit={handleSearch}>
@@ -352,13 +355,15 @@ export const SearchPage: React.FC = () => {
                 </button>
               )}
             </div>
-            <FocusableButton
+            {tvMode ? (<FocusableButton
               className="search-page-submit"
               onClick={submitSearch}
               disabled={!localQuery.trim()}
             >
               <span>Search</span>
-            </FocusableButton>
+            </FocusableButton>) : (
+              <Button type="submit" className="search-page-submit" isDisabled={!localQuery.trim()}>Search</Button>
+            )}
           </form>
 
           {showSuggestions && (

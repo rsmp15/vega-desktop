@@ -1,5 +1,5 @@
 import {useEffect, useState} from 'react';
-import * as Dialog from '@radix-ui/react-dialog';
+import * as Dialog from './liquid-glass/glass-dialog';
 import {LuExternalLink} from 'react-icons/lu';
 import {useVerificationConsentStore} from '../lib/zustand/verificationConsentStore';
 import {useDialogFocusBoundary} from '../lib/hooks/useDialogFocusBoundary';

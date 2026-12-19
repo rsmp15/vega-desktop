@@ -1,7 +1,8 @@
+import { isWebBrowser } from "../../platform/deviceLayout";
 import React from "react";
 import {isTauriRuntime} from "../../platform/host";
 import { LuMenu as Menu } from "react-icons/lu";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { FocusableNavLink } from "./FocusableNavLink";
 import { AnimatedNavIcon, type AnimatedNavIconName } from "./AnimatedNavIcon";
 import { FocusableButton } from "./FocusableButton";
@@ -11,20 +12,12 @@ import {
   FocusContext,
 } from "@noriginmedia/norigin-spatial-navigation-react";
 import { settingsStorage } from "../../lib/storage";
-import { HugeiconsIcon } from "@hugeicons/react";
-import {
-  Home01Icon, Search01Icon, LibraryIcon, DownloadCircle01Icon,
-  PuzzleIcon, Settings01Icon, Menu01Icon,
-} from "@hugeicons/core-free-icons";
+import { Home, TabSearch, TabLibrary, Download, Extension, Settings, Menu as SidebarMenu } from "../BitChordIcons";
 import "./Sidebar.css";
 
-const windowsIcons = {
-  home: Home01Icon,
-  search: Search01Icon,
-  watchlist: LibraryIcon,
-  download: DownloadCircle01Icon,
-  extensions: PuzzleIcon,
-  settings: Settings01Icon,
+const desktopIcons = {
+  home: Home, search: TabSearch, watchlist: TabLibrary,
+  download: Download, extensions: Extension, settings: Settings,
 };
 
 type NavigationDestinationConfig = {
@@ -82,8 +75,11 @@ const NavigationDestination = ({
       <>
         <span className="nav-indicator" aria-hidden="true" />
         <span className="nav-icon" aria-hidden="true">
-          {isWindowsPlatform() ? (
-            <HugeiconsIcon icon={windowsIcons[icon]} size={25} strokeWidth={isActive ? 2.2 : 1.8} />
+          {(isWindowsPlatform() || isWebBrowser()) ? (
+            React.createElement(desktopIcons[icon], {
+              width: 20, height: 20,
+              ...(icon === "home" ? {fill: "currentColor", strokeWidth: 1.7} : {}),
+            })
           ) : (
             <AnimatedNavIcon name={icon} active={isActive} size={24} />
           )}
@@ -96,9 +92,10 @@ const NavigationDestination = ({
 
 export const Sidebar: React.FC = () => {
   const location = useLocation();
+  const navigate = useNavigate();
   const tvMode = settingsStorage.isTvModeEnabled();
   const [collapsed, setCollapsed] = React.useState(() =>
-    localStorage.getItem("vegaSidebarCollapsed") !== "false",
+    (localStorage.getItem("vegaSidebarCollapsed") ?? String(!(isWindowsPlatform() || isWebBrowser()))) === "true",
   );
   const { ref, focusKey } = useFocusable({
     focusable: tvMode,
@@ -154,7 +151,7 @@ export const Sidebar: React.FC = () => {
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             aria-expanded={!collapsed}
           >
-            {isWindowsPlatform() ? <HugeiconsIcon icon={Menu01Icon} size={22} /> : <Menu size={20} />}
+            {(isWindowsPlatform() || isWebBrowser()) ? <SidebarMenu size={18} /> : <Menu size={20} />}
           </FocusableButton>
           <div className="sidebar-logo" aria-label="Vega" data-tauri-drag-region>
             <span className="sidebar-brand-icon" aria-hidden="true" data-tauri-drag-region />
@@ -162,6 +159,16 @@ export const Sidebar: React.FC = () => {
           </div>
         </div>
 
+        {!collapsed && !tvMode && location.pathname !== "/" && location.pathname !== "/search" && (isWindowsPlatform() || isWebBrowser()) && (
+          <form className="rail-search" role="search" onSubmit={event => {
+            event.preventDefault();
+            const query = String(new FormData(event.currentTarget).get("query") || "").trim();
+            navigate(query ? "/search?q=" + encodeURIComponent(query) : "/search");
+          }}>
+            <input name="query" type="search" aria-label="Search Vega" placeholder="Search" />
+            <button type="submit" aria-label="Go to search"><TabSearch width={16} height={16} /></button>
+          </form>
+        )}
         <nav className="sidebar-nav" aria-label="Main navigation">
           <div className="nav-group">
             {primaryDestinations.filter(destination => destination.to !== "/downloads" || isTauriRuntime()).map((destination) => (

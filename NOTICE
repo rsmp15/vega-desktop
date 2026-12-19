@@ -14,3 +14,7 @@ inquiries, contact the project maintainers through https://github.com/vega-org.
 Third-party software, including the libmedia playback components, retains
 its own licenses and notices. See the corresponding dependency sources and
 the notices accompanying each build. No earlier grant is revoked.
+
+The SVG paths in src/components/BitChordIcons.tsx are adapted from BitChord
+by its contributors, revision 1189e6a, under GPL-3.0. See GPL-3.0.txt.
+https://github.com/kushagrasinghx/BitChord/tree/1189e6a

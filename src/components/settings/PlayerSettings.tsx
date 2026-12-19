@@ -1,3 +1,4 @@
+import { AmbientPreview } from "./AmbientPreview";
 import React, { useState, useEffect } from "react";
 import { isTauriRuntime } from "../../platform/host";
 import { settingsStorage } from "../../lib/storage";
@@ -307,7 +308,8 @@ export const PlayerControlsSettings: React.FC = () => {
               </p>
             </div>
             <div className="slider-control">
-              <FocusableSlider
+              <FocusableSlider label="Mark as watched at"
+
                 min={50}
                 max={95}
                 step={5}
@@ -481,105 +483,112 @@ export const PlayerControlsSettings: React.FC = () => {
         <h2>
           <Sun /> Ambient Lighting
         </h2>
-        <div className="settings-card">
-          <div className="settings-row">
-            <div className="settings-info">
-              <h3 className="label-lg">Ambient lighting</h3>
-              <p className="body-md text-muted">
-                Soft video colors in the black bars around the picture (Built-in
-                &amp; mpv players)
-              </p>
+        <div className="settings-card ambient-card">
+          <AmbientPreview enabled={ambientEnabled} intensity={ambientIntensity / 100}
+            spread={ambientSpread / 100} responseMs={ambientResponseMs} />
+          <div className="ambient-controls">
+            <div className="settings-row">
+              <div className="settings-info">
+                <h3 className="label-lg">Ambient lighting</h3>
+                <p className="body-md text-muted">
+                  Soft video colors in the black bars around the picture (Built-in
+                  &amp; mpv players)
+                </p>
+              </div>
+              <Switch
+                checked={ambientEnabled}
+                onCheckedChange={(next) => {
+                  setAmbientEnabled(next);
+                  settingsStorage.setAmbientVideoEnabled(next);
+                }}
+                aria-label="Enable ambient lighting"
+              />
             </div>
-            <Switch
-              checked={ambientEnabled}
-              onCheckedChange={(next) => {
-                setAmbientEnabled(next);
-                settingsStorage.setAmbientVideoEnabled(next);
-              }}
-              aria-label="Enable ambient lighting"
-            />
+
+            {ambientEnabled && (
+              <>
+                <div className="settings-divider" />
+                <div className="settings-row">
+                  <div className="settings-info">
+                    <h3 className="label-lg">Ambient intensity</h3>
+                    <p className="body-md text-muted">
+                      Controls brightness of ambient colors in the black bars
+                    </p>
+                  </div>
+                  <div className="slider-control">
+                    <FocusableSlider label="Ambient intensity"
+
+                      min={0}
+                      max={100}
+                      step={5}
+                      value={ambientIntensity}
+                      aria-label="Ambient intensity"
+                      onChange={(event: { target: { value: string | number } }) => {
+                        const next = Number(event.target.value);
+                        setAmbientIntensity(next);
+                        settingsStorage.setAmbientIntensity(next / 100);
+                      }}
+                    />
+                    <span className="slider-value">{ambientIntensity}%</span>
+                  </div>
+                </div>
+
+                <div className="settings-divider" />
+                <div className="settings-row">
+                  <div className="settings-info">
+                    <h3 className="label-lg">Ambient spread</h3>
+                    <p className="body-md text-muted">
+                      Above 100%, the glow retains more color at the screen edges
+                    </p>
+                  </div>
+                  <div className="slider-control">
+                    <FocusableSlider label="Ambient spread"
+
+                      min={10}
+                      max={300}
+                      step={5}
+                      value={ambientSpread}
+                      aria-label="Ambient spread"
+                      onChange={(event: { target: { value: string | number } }) => {
+                        const next = Number(event.target.value);
+                        setAmbientSpread(next);
+                        settingsStorage.setAmbientSpread(next / 100);
+                      }}
+                    />
+                    <span className="slider-value">{ambientSpread}%</span>
+                  </div>
+                </div>
+
+                <div className="settings-divider" />
+                <div className="settings-row">
+                  <div className="settings-info">
+                    <h3 className="label-lg">Ambient responsiveness</h3>
+                    <p className="body-md text-muted">
+                      Lower values follow the video faster and use more power.
+                      Higher values are smoother and use less power. Applies to
+                      Built-in player.
+                    </p>
+                  </div>
+                  <div className="slider-control">
+                    <FocusableSlider label="Ambient responsiveness"
+
+                      min={16}
+                      max={1000}
+                      step={4}
+                      value={ambientResponseMs}
+                      aria-label="Ambient responsiveness"
+                      onChange={(event: { target: { value: string | number } }) => {
+                        const next = Number(event.target.value);
+                        setAmbientResponseMs(next);
+                        settingsStorage.setAmbientResponseMs(next);
+                      }}
+                    />
+                    <span className="slider-value">{ambientResponseMs} ms</span>
+                  </div>
+                </div>
+              </>
+            )}
           </div>
-
-          {ambientEnabled && (
-            <>
-              <div className="settings-divider" />
-              <div className="settings-row">
-                <div className="settings-info">
-                  <h3 className="label-lg">Ambient intensity</h3>
-                  <p className="body-md text-muted">
-                    Controls brightness of ambient colors in the black bars
-                  </p>
-                </div>
-                <div className="slider-control">
-                  <FocusableSlider
-                    min={0}
-                    max={100}
-                    step={5}
-                    value={ambientIntensity}
-                    aria-label="Ambient intensity"
-                    onChange={(event: { target: { value: string | number } }) => {
-                      const next = Number(event.target.value);
-                      setAmbientIntensity(next);
-                      settingsStorage.setAmbientIntensity(next / 100);
-                    }}
-                  />
-                  <span className="slider-value">{ambientIntensity}%</span>
-                </div>
-              </div>
-
-              <div className="settings-divider" />
-              <div className="settings-row">
-                <div className="settings-info">
-                  <h3 className="label-lg">Ambient spread</h3>
-                  <p className="body-md text-muted">
-                    Above 100%, the glow retains more color at the screen edges
-                  </p>
-                </div>
-                <div className="slider-control">
-                  <FocusableSlider
-                    min={10}
-                    max={300}
-                    step={5}
-                    value={ambientSpread}
-                    aria-label="Ambient spread"
-                    onChange={(event: { target: { value: string | number } }) => {
-                      const next = Number(event.target.value);
-                      setAmbientSpread(next);
-                      settingsStorage.setAmbientSpread(next / 100);
-                    }}
-                  />
-                  <span className="slider-value">{ambientSpread}%</span>
-                </div>
-              </div>
-
-              <div className="settings-divider" />
-              <div className="settings-row">
-                <div className="settings-info">
-                  <h3 className="label-lg">Ambient responsiveness</h3>
-                  <p className="body-md text-muted">
-                    Lower values follow the video faster and use more power.
-                    Higher values are smoother and use less power. Applies to
-                    Built-in player.
-                  </p>
-                </div>
-                <div className="slider-control">
-                  <FocusableSlider
-                    min={16}
-                    max={1000}
-                    step={4}
-                    value={ambientResponseMs}
-                    aria-label="Ambient responsiveness"
-                    onChange={(event: { target: { value: string | number } }) => {
-                      const next = Number(event.target.value);
-                      setAmbientResponseMs(next);
-                      settingsStorage.setAmbientResponseMs(next);
-                    }}
-                  />
-                  <span className="slider-value">{ambientResponseMs} ms</span>
-                </div>
-              </div>
-            </>
-          )}
         </div>
       </section>
 

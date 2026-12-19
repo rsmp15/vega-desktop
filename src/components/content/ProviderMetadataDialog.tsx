@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties } from "react";
-import * as Dialog from "@radix-ui/react-dialog";
+import * as Dialog from "../liquid-glass/glass-dialog";
 import { LuArrowLeft, LuPencil, LuRotateCcw, LuX } from "react-icons/lu";
 import { MetadataPicker } from "../library/LocalContentDialog";
 import { FocusableButton } from "../layout/FocusableButton";

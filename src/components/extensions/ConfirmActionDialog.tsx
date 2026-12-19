@@ -1,5 +1,5 @@
 import React from "react";
-import * as Dialog from "@radix-ui/react-dialog";
+import * as Dialog from "../liquid-glass/glass-dialog";
 import { LuTrash2 as Trash2 } from "react-icons/lu";
 import { FocusableButton } from "../layout/FocusableButton";
 import { useDialogFocusBoundary } from "../../lib/hooks/useDialogFocusBoundary";

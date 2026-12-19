@@ -16,7 +16,7 @@ async function resetGenerated(directory) {
   await rm(resolved,{recursive:true,force:true});
 }
 function run(command,args,cwd=root,env={}) {
-  const result = spawnSync(command,args,{cwd,env:{...process.env,...env},stdio:'inherit',shell:process.platform==='win32'});
+  const result = spawnSync(command,args,{cwd,env:{...process.env,...env},stdio:'inherit',shell:process.platform==='win32' && command !== process.execPath});
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Error(`${command} exited with ${result.status}`);
 }

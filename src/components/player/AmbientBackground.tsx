@@ -13,7 +13,7 @@ import {
 } from "../../lib/player/ambient";
 
 interface AmbientBackgroundProps {
-  videoRef: React.RefObject<HTMLVideoElement | null>;
+  videoRef: React.RefObject<HTMLVideoElement | HTMLCanvasElement | null>;
   cropped: boolean;
   zoomLevel: number;
   paused: boolean;
@@ -259,6 +259,13 @@ function AmbientBackgroundInner({
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
+    if (video instanceof HTMLCanvasElement) {
+      const syncSize = () => setVideoSize({ width: video.width, height: video.height });
+      syncSize();
+      const observer = new MutationObserver(syncSize);
+      observer.observe(video, { attributes: true, attributeFilter: ["width", "height"] });
+      return () => observer.disconnect();
+    }
     const syncVideoSize = () => {
       const w = video.videoWidth || 0;
       const h = video.videoHeight || 0;
@@ -511,7 +518,8 @@ function AmbientBackgroundInner({
       if (cancelled) return;
       const video = videoRef.current;
       let nextDelay = getAmbientSampleInterval(configRef.current.responseMs);
-      if (video && video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0) {
+      if (video && (video instanceof HTMLCanvasElement ||
+        (video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0))) {
         const started = performance.now();
         try {
           sampleCtx.drawImage(video, 0, 0, 16, 12);
@@ -535,7 +543,7 @@ function AmbientBackgroundInner({
       }
     };
 
-    timer = setTimeout(runSample, 120);
+    timer = setTimeout(runSample, videoRef.current instanceof HTMLCanvasElement ? 0 : 120);
     return () => {
       cancelled = true;
       if (timer !== null) clearTimeout(timer);

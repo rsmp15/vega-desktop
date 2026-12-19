@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import * as Dialog from "@radix-ui/react-dialog";
+import * as Dialog from "../liquid-glass/glass-dialog";
 import { LuCheck as Check, LuRefreshCw as RefreshCw, LuSettings as SettingsIcon, LuX as X } from "react-icons/lu";
 import { FocusableButton } from "../layout/FocusableButton";
 import { FocusableInput } from "../layout/FocusableInput";

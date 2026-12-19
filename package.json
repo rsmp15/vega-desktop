@@ -37,6 +37,7 @@
     "package:webos:legacy": "node scripts/build-tv.mjs webos-legacy --package"
   },
   "dependencies": {
+    "@heroui/react": "^3.2.9",
     "@hugeicons/core-free-icons": "^4.5.0",
     "@hugeicons/react": "^1.1.11",
     "@jitl/quickjs-ng-wasmfile-release-sync": "0.32.0",
@@ -73,6 +74,7 @@
     "jassub": "^2.5.14",
     "quickjs-emscripten": "0.32.0",
     "react": "^19.1.0",
+    "react-aria": "^3.54.0",
     "react-dom": "^19.1.0",
     "react-icons": "^5.6.0",
     "react-router-dom": "^7.18.0",

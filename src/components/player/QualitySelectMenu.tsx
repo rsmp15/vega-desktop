@@ -1,6 +1,7 @@
+import { PlaybackMenu } from "./PlaybackMenu";
 import React, { useEffect } from "react";
 import { useFocusable, FocusContext } from "@noriginmedia/norigin-spatial-navigation-react";
-import { LuCheck as Check } from "react-icons/lu";
+import { Check } from "../BitChordIcons";
 import { FocusableButton } from "../layout/FocusableButton";
 import { settingsStorage } from "../../lib/storage";
 import type { MpvTrack } from "../../lib/player/PlayerEngine";
@@ -38,11 +39,9 @@ export const QualitySelectMenu: React.FC<QualitySelectMenuProps> = ({
     }
   }, [focusSelf, tvMode]);
 
-  const stop = (e: React.MouseEvent) => e.stopPropagation();
-
   return (
     <FocusContext.Provider value={focusKey}>
-      <div ref={menuRef} className="inline-menu right wide" onClick={stop}>
+      <PlaybackMenu ref={menuRef} className="right wide" label="Video quality">
         <FocusableButton
           focusable={true}
           focusKey="QUALITY_ITEM_AUTO"
@@ -88,7 +87,7 @@ export const QualitySelectMenu: React.FC<QualitySelectMenuProps> = ({
             </FocusableButton>
           );
         })}
-      </div>
+      </PlaybackMenu>
     </FocusContext.Provider>
   );
 };

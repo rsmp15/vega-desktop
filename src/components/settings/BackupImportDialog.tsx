@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import * as Dialog from "@radix-ui/react-dialog";
+import * as Dialog from "../liquid-glass/glass-dialog";
 import { LuX as X } from "react-icons/lu";
 import {
   describeBackupSections,

@@ -1,3 +1,6 @@
+import { EpisodePicker, matchesChoice, type EpisodeChoice } from "../components/content/EpisodePicker";
+import { Download as DownloadIcon } from "../components/BitChordIcons";
+import { DesktopExtras, storyImage, useDesktopDetails } from "../components/content/DesktopExtras";
 import {ProviderMetadataDialog} from '../components/content/ProviderMetadataDialog';
 import useMetadataOverrideStore, {metadataOverrideKey} from '../lib/zustand/metadataOverrideStore';
 import {applyProviderEpisodeMetadata} from '../lib/providerEpisodeMetadata';
@@ -53,6 +56,7 @@ import { useDownloadStore } from "../lib/zustand/downloadStore";
 import { ensureTorrentEnabled } from "../lib/zustand/torrentConsentStore";
 import { isTorrentStream } from "../lib/services/torrentStreamService";
 import useWatchHistoryStore from "../lib/zustand/watchHistrory";
+import { DEFAULT_COLLECTION_ID, getItemCollectionIds, type WatchListItem } from "../lib/storage/WatchListStorage";
 import useWatchListStore from "../lib/zustand/watchListStore";
 import "./MetaPage.css";
 
@@ -194,6 +198,17 @@ const EpisodeSearchField: React.FC<EpisodeSearchFieldProps> = ({
   );
 };
 
+// Episode saves need distinct library keys, but providers must receive the
+// original series URL when the card is reopened.
+function readEpisodeSave(url: string) {
+  const match = /#vega-episode=(\d+)&season=([^&]*)$/.exec(url);
+  if (!match) return null;
+  return {
+    link: url.slice(0, match.index),
+    season: new URLSearchParams("season=" + match[2]).get("season"),
+  };
+}
+
 export const MetaPage: React.FC = () => {
   const { url } = useParams<{ url: string }>();
   const [searchParams] = useSearchParams();
@@ -226,7 +241,13 @@ export const MetaPage: React.FC = () => {
   const canDownload = supportsMediaDownloads();
   const { ref: focusRef, focusKey } = useFocusable({ focusable: tvMode, trackChildren: true });
 
-  const link = url || "";
+  const episodeSave = useMemo(() => readEpisodeSave(url || ""), [url]);
+  const link = episodeSave?.link ?? url ?? "";
+  const [episodePicker, setEpisodePicker] = useState<WatchListItem | null>(null);
+  const collections = useWatchListStore(state => state.collections);
+  const categoryIds = useMemo(() => new Set(collections.map(c => c.id)), [collections]);
+  const savedByLink = useMemo(() => new Map(watchList.map(item => [item.link, item])), [watchList]);
+  const watchCategory = categoryIds.has(DEFAULT_COLLECTION_ID) ? DEFAULT_COLLECTION_ID : onlyCollectionId;
   const activeProviderValue = searchParams.get("provider") || provider?.value || "";
   const episodeSortOrderKey = `${EPISODE_SORT_ORDER_KEY_PREFIX}:${activeProviderValue}:${link}`;
   const { info, meta, localTitle, isLoading, error, refetch } = useContentDetails(link, activeProviderValue);
@@ -246,6 +267,8 @@ export const MetaPage: React.FC = () => {
   const [episodeSearch, setEpisodeSearch] = useState("");
   const [selectedEpisodes, setSelectedEpisodes] = useState<Set<string>>(new Set());
   const [selectingEpisodes, setSelectingEpisodes] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [webLinks, setWebLinks] = useState<{title: string; url: string}[]>([]);
   const [batchProgress, setBatchProgress] = useState<string | null>(null);
   const [batchResult, setBatchResult] = useState("");
   const batchController = useRef<AbortController | null>(null);
@@ -259,6 +282,8 @@ export const MetaPage: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    setPickerOpen(false);
+    setWebLinks([]);
     setSelectedEpisodes(new Set());
     setSelectingEpisodes(false);
     setBatchResult("");
@@ -321,9 +346,9 @@ export const MetaPage: React.FC = () => {
       if (matching !== providerSeason) setActiveSeason(matching);
       return;
     }
-    const savedTitle = localStorage.getItem(`vega_season_${link}`);
+    const savedTitle = episodeSave?.season ?? localStorage.getItem(`vega_season_${link}`);
     setActiveSeason(filteredLinkList.find((item: Link) => item.title === savedTitle) ?? filteredLinkList[0]);
-  }, [filteredLinkList, providerSeason, link]);
+  }, [filteredLinkList, providerSeason, link, episodeSave]);
 
   const { data: providerEpisodeList, isLoading: episodeLoading, error: episodeError } = useEpisodes(
     activeSeason?.episodesLink,
@@ -335,7 +360,8 @@ export const MetaPage: React.FC = () => {
 
   const cachedPosterImage = searchParams.get("poster") || "";
   const cachedBgImage = searchParams.get("background") || searchParams.get("bg") || "";
-  const bgImage = meta?.background || info?.image || cachedBgImage;
+  const { desktop, story } = useDesktopDetails(info, tvMode);
+  const bgImage = meta?.background || storyImage(story?.backdropPaths[0], "original") || info?.image || cachedBgImage || info?.poster;
   const heroLayout = useHeroImageLayout(bgImage);
   const isPortrait = heroLayout.useCardHero;
   const posterImage = info?.poster || meta?.poster || cachedPosterImage || info?.image;
@@ -553,7 +579,7 @@ export const MetaPage: React.FC = () => {
         (activeSeason as any)?.skips,
     };
 
-    setDialogEpisodeTitle(finalTitle);
+    setDialogEpisodeTitle(isSingleMovie ? title : finalTitle);
     setDialogContext(newContext);
     setDialogStreams([]);
     setDialogError(null);
@@ -760,20 +786,23 @@ export const MetaPage: React.FC = () => {
     );
   if (sortOrder === "desc") displayedRows.reverse();
   const playableRows = chronologicalRows;
-  const runSelectedEpisodes = async (action: "copy" | "download") => {
-    if (batchController.current || !selectedEpisodes.size) return;
+  const runSelectedEpisodes = async (action: "copy" | "download", choice?: EpisodeChoice) => {
+    const selection = choice?.selected ?? selectedEpisodes;
+    if (batchController.current || !selection.size) return;
+    const browserDownload = action === "download" && !isTauriRuntime();
+    setWebLinks([]);
     const controller = new AbortController();
     batchController.current = controller;
     setBatchResult("");
     const selected = rows.map((episode, sourceIndex) => ({ episode, sourceIndex }))
-      .filter(({ episode }) => selectedEpisodes.has(episode.link));
+      .filter(({ episode }) => selection.has(episode.link));
     const links: string[] = [];
     let processed = 0;
     let skipped = 0;
     try {
       for (const [index, { episode, sourceIndex }] of selected.entries()) {
         if (controller.signal.aborted) break;
-        setBatchProgress(`${action === "copy" ? "Finding links" : "Starting downloads"} ${index + 1}/${selected.length}`);
+        setBatchProgress(`${action === "copy" ? "Finding links" : browserDownload ? "Preparing links" : "Starting downloads"} ${index + 1}/${selected.length}`);
         try {
           const groupTitle = activeSeason?.title || "Default";
           const isSingleMovie =
@@ -820,9 +849,11 @@ export const MetaPage: React.FC = () => {
             providerValue: activeProviderValue, isDownload: true,
           });
           if (controller.signal.aborted) break;
-          const stream = streams?.find((item) => /^https?:\/\//i.test(item.link));
+          const stream = streams?.find((item) => /^https?:\/\//i.test(item.link) && matchesChoice(item, choice));
           if (!stream) { skipped++; continue; }
-          if (action === "copy") links.push(stream.link);
+          if (browserDownload) {
+            setWebLinks(previous => [...previous, { title: episode.title || "Episode " + (sourceIndex + 1), url: stream.link }]);
+          } else if (action === "copy") links.push(stream.link);
           else {
             const started = await executeQuickDownload({
               id, title: `${title} S${groupTitle} E${sourceIndex + 1}`,
@@ -849,8 +880,8 @@ export const MetaPage: React.FC = () => {
         await navigator.clipboard.writeText(links.join("\n"));
       }
       if (batchController.current === controller) {
-        setBatchResult(controller.signal.aborted ? (action === "download" ? "Cancelled. Downloads already queued will continue." : "Copy cancelled.") :
-          `${processed} ${action === "copy" ? "links copied" : "downloads queued"}${skipped ? `, ${skipped} skipped` : ""}.`);
+        setBatchResult(controller.signal.aborted ? (action === "download" ? browserDownload ? "Cancelled." : "Cancelled. Downloads already queued will continue." : "Copy cancelled.") :
+          `${processed} ${action === "copy" ? "links copied" : browserDownload ? "links ready" : "downloads queued"}${skipped ? `, ${skipped} skipped` : ""}.`);
       }
     } catch (error) {
       if (batchController.current === controller) setBatchResult(error instanceof Error ? error.message : "Could not copy links.");
@@ -950,9 +981,238 @@ export const MetaPage: React.FC = () => {
   ) : null;
   const resumeButton = localTitle ? <LocalResumeButton title={localTitle} /> : resumeTarget ? <ResumeButton target={resumeTarget} onPress={handleResume} /> : null;
 
+  const singleMovie = !localTitle && rowType !== "series" && rows.length === 1 &&
+    !selectingEpisodes && !episodeSearch && !resumeButton;
+  const inHero = desktop && singleMovie;
+  const availableLinks = localTitle ? <LocalSeasonList title={localTitle} themeStyle={paletteStyle} /> : <section className="content-episodes-section" aria-label="Available links">
+    {/* Without the search field, the sort button sits beside the season picker. */}
+    <div className="season-row">
+      <SeasonSelector
+        seasons={filteredLinkList}
+        activeSeason={activeSeason}
+        themeStyle={paletteStyle}
+        onChange={(season) => {
+          setActiveSeason(season);
+          localStorage.setItem(`vega_season_${link}`, season.title);
+        }}
+      />
+      {desktop && canDownload && rowType === "series" && !!rows.length && !selectingEpisodes &&
+        <button className="picker-launch" onClick={() => { setBatchResult(""); setWebLinks([]); setPickerOpen(true); }}>
+          <DownloadIcon width={18} height={18} /> Download episodes
+        </button>}
+      {!showEpisodeSearch && sortButton}
+    </div>
+
+    {showEpisodeSearch && (
+      <div className="episode-tools">
+        <EpisodeSearchField
+          value={episodeSearch}
+          onChange={setEpisodeSearch}
+          tvMode={tvMode}
+        />
+        {sortButton}
+      </div>
+    )}
+
+    {selectingEpisodes && (
+      <div className="episode-selection-toolbar">
+        <span>{selectedEpisodes.size} selected</span>
+        <FocusableButton disabled={Boolean(batchProgress)} onClick={() => setSelectedEpisodes(new Set(displayedRows.map(({ episode }) => episode.link)))}>Select all</FocusableButton>
+        <FocusableButton disabled={Boolean(batchProgress)} onClick={() => setSelectedEpisodes(new Set())}>Clear</FocusableButton>
+        <FocusableButton
+          disabled={Boolean(batchProgress) || !selectedEpisodes.size}
+          onClick={() => {
+            const marked = chronologicalRows.filter((ep) => selectedEpisodes.has(ep.link));
+            applyManualWatch(marked, true);
+            setSelectingEpisodes(false);
+            setSelectedEpisodes(new Set());
+          }}
+        >
+          Mark watched
+        </FocusableButton>
+        <FocusableButton
+          disabled={Boolean(batchProgress) || !selectedEpisodes.size}
+          onClick={() => {
+            const marked = chronologicalRows.filter((ep) => selectedEpisodes.has(ep.link));
+            applyManualWatch(marked, false);
+            setSelectingEpisodes(false);
+            setSelectedEpisodes(new Set());
+          }}
+        >
+          Mark unwatched
+        </FocusableButton>
+        {selectedEpisodes.size === 1 && (
+          <FocusableButton
+            disabled={Boolean(batchProgress)}
+            onClick={() => {
+              const selectedLink = Array.from(selectedEpisodes)[0];
+              const marked = episodesUpTo(chronologicalRows, selectedLink);
+              applyManualWatch(marked, true);
+              setSelectingEpisodes(false);
+              setSelectedEpisodes(new Set());
+            }}
+          >
+            Mark up to here
+          </FocusableButton>
+        )}
+        <FocusableButton disabled={Boolean(batchProgress) || !selectedEpisodes.size} onClick={() => void runSelectedEpisodes("copy")}>Copy links</FocusableButton>
+        {isTauriRuntime() && <FocusableButton disabled={Boolean(batchProgress) || !selectedEpisodes.size} onClick={() => void runSelectedEpisodes("download")}>Download</FocusableButton>}
+        {batchProgress ? <FocusableButton onClick={() => batchController.current?.abort()}>Cancel</FocusableButton> :
+          <FocusableButton onClick={() => { setSelectingEpisodes(false); setSelectedEpisodes(new Set()); setBatchResult(""); }}>Exit selection</FocusableButton>}
+        <span role="status">{batchProgress || batchResult}</span>
+      </div>
+    )}
+
+    {episodeLoading ? (
+      <div className="content-skeleton-episode-grid" aria-label="Loading episodes">
+        {Array.from({ length: 6 }, (_, index) => (
+          <div className="content-skeleton-episode-card" key={index}>
+            <Skeleton className="content-skeleton-thumbnail" />
+            <div className="content-skeleton-episode-copy">
+              <Skeleton />
+              <Skeleton />
+            </div>
+            <Skeleton className="content-skeleton-download" />
+          </div>
+        ))}
+      </div>
+    ) : episodeError && !rows.length ? (
+      <div className="episodes-inline-state error"><LuCircleAlert size={22} /><span>Episodes could not be loaded.</span></div>
+    ) : displayedRows.length ? (
+      <div className="content-episode-list" data-shelf={desktop && rowType === "series" || undefined}>
+        {displayedRows.map(({ episode, sourceIndex }, index) => {
+          const progressKey = activeSeason?.episodesLink ? String(sourceIndex) : `direct_${sourceIndex}`;
+          const progressData = episodesProgress[progressKey];
+          const progressPercent = progressData?.duration ? Math.min((progressData.position / progressData.duration) * 100, 100) : 0;
+          const isEpisodeWatched = progressPercent > watchedPercentThreshold;
+          const groupTitle = activeSeason?.title || "Default";
+          const isSingleMovie =
+            rowType !== "series" &&
+            !activeSeason?.episodesLink &&
+            (activeSeason?.directLinks?.length || 0) <= 1;
+          const baseId = createEpisodeDownloadId({
+            baseTitle: title,
+            groupTitle,
+            itemIndex: sourceIndex,
+            episodeName: episode.title,
+            link: episode.link,
+            isDirect: !activeSeason?.episodesLink,
+            isSingleMovie,
+          });
+          const storedDownload = findEpisodeDownload(downloadList, {
+            downloadId: baseId,
+            infoUrl: link,
+            link: episode.link,
+            seasonTitle: groupTitle,
+            episodeName: episode.title,
+          });
+          const id = storedDownload?.id || baseId;
+          const hasDownloadedSubtitles = findEpisodeSubtitleDownloads(
+            downloadList,
+            {
+              downloadId: baseId,
+              videoDownloadId: storedDownload?.id,
+              infoUrl: link,
+              link: episode.link,
+              seasonTitle: groupTitle,
+              episodeName: episode.title,
+            },
+          ).some((item) => item.status === "completed");
+          const storedDownloadId = storedDownload?.id || id;
+          const displayTitle =
+            episode.title?.trim() ||
+            (rows.length === 1
+              ? activeSeason?.title && activeSeason.title.toLowerCase() !== "default"
+                ? activeSeason.title
+                : "Play"
+              : `${activeSeason?.title || "Episode"} ${sourceIndex + 1}`);
+          const saveLink = rowType === "series"
+            ? link + "#vega-episode=" + sourceIndex + "&" + new URLSearchParams({ season: groupTitle })
+            : link;
+          const saved = savedByLink.get(saveLink);
+          const categories = saved ? getItemCollectionIds(saved, categoryIds) : [];
+          const inWatchlist = watchCategory ? categories.includes(watchCategory) : !!saved;
+          const playIndex = Math.max(0, findEpisodeIndex(playableRows, episode));
+          return (
+            <EpisodeRow
+              key={`${episode.link}-${index}`}
+              index={index}
+              title={displayTitle}
+              description={episode.description}
+              image={episode.image || (desktop && rowType === "series" ? bgImage : undefined)}
+              episodeLabel={desktop && rowType === "series" ? "Episode " + (playIndex + 1) : undefined}
+              progressPercent={progressPercent}
+              watched={isEpisodeWatched}
+              download={storedDownload}
+              hideDownload={!canDownload}
+              hasDownloadedSubtitles={hasDownloadedSubtitles}
+              extracting={extractingId === id}
+              selecting={selectingEpisodes}
+              selected={selectedEpisodes.has(episode.link)}
+              inWatchlist={inWatchlist}
+              reveal={!!episodeSave && url === saveLink}
+              onToggleWatchlist={() => {
+                const item = saved ?? {
+                  title: rowType === "series" ? [title, groupTitle, displayTitle].join(" · ") : title,
+                  poster: posterImage, link: saveLink, provider: activeProviderValue,
+                };
+                if (!watchCategory) {
+                  setEpisodePicker(item);
+                  setCollectionPickerOpen(true);
+                  return;
+                }
+                setItemCollections(item, inWatchlist
+                  ? categories.filter(id => id !== watchCategory)
+                  : [...categories, watchCategory]);
+              }}
+              onPlay={(event) => {
+                if (selectingEpisodes || event?.ctrlKey || event?.metaKey) {
+                  if (batchProgress) return;
+                  setSelectingEpisodes(true);
+                  setBatchResult("");
+                  setSelectedEpisodes((previous) => {
+                    const next = new Set(previous);
+                    if (next.has(episode.link)) next.delete(episode.link);
+                    else next.add(episode.link);
+                    return next;
+                  });
+                } else play(playableRows, playIndex, rowType);
+              }}
+              onDownload={(e) => {
+                const isLongPress = Boolean(e?.ctrlKey || e?.metaKey);
+                void prepareDownload(episode, sourceIndex, rowType, groupTitle, id, isLongPress);
+              }}
+              onDeleteDownload={() => void cancelDownload(storedDownloadId)}
+              onShowDetails={episode.description?.trim() ? () => setEpisodeDetails({
+                title: episode.title || displayTitle,
+                description: episode.description.trim(),
+                image: episode.image,
+              }) : undefined}
+            />
+          );
+        })}
+      </div>
+    ) : (
+      <div className="episodes-inline-state"><span>No playable links are available for this selection.</span></div>
+    )}
+  </section>;
+  const overview = (
+    <ContentOverview
+      description={description}
+      providerName={providerName}
+      isSaved={isInWatchList}
+      onSearch={() => navigate(`/search?q=${encodeURIComponent(title)}`)}
+      onToggleSaved={toggleWatchList}
+      onOpenWeb={webUrl ? () => void openUrl(webUrl) : undefined}
+      onOpenStory={info.tmdbId || info.imdbId ? () => setStoryOpen(true) : undefined}
+      onOpenTrailer={trailerUrl ? () => void openUrl(trailerUrl) : undefined}
+      primaryAction={inHero ? <div className="hero-source" data-single-movie>{availableLinks}</div> : resumeButton}
+    />
+  );
+
   return (
     <FocusContext.Provider value={focusKey}>
-      <main ref={focusRef} className="content-detail-page" style={paletteStyle}>
+      <main ref={focusRef} className={desktop ? "content-detail-page cinema" : "content-detail-page"} style={paletteStyle}>
         <ContentHero
           title={title}
           background={bgImage}
@@ -960,239 +1220,31 @@ export const MetaPage: React.FC = () => {
           year={year}
           runtime={meta?.runtime || info.runtime}
           rating={meta?.imdbRating || info.rating}
-          genres={meta?.genre}
+          genres={meta?.genre || story?.genres}
           tags={info.tags}
           onBack={handleBack}
           onMore={localTitle ? undefined : () => setMetadataOpen(true)}
           isPortrait={isPortrait}
           posterContain={heroLayout.containPoster}
           posterAspectRatio={heroLayout.posterAspectRatio}
-          overview={
-            isPortrait ? (
-              <ContentOverview
-                description={description}
-                providerName={providerName}
-                isSaved={isInWatchList}
-                onSearch={() => navigate(`/search?q=${encodeURIComponent(title)}`)}
-                onToggleSaved={toggleWatchList}
-                onOpenWeb={webUrl ? () => void openUrl(webUrl) : undefined}
-                onOpenStory={info.tmdbId || info.imdbId ? () => setStoryOpen(true) : undefined}
-                onOpenTrailer={trailerUrl ? () => void openUrl(trailerUrl) : undefined}
-                primaryAction={resumeButton}
-              />
-            ) : undefined
-          }
+          overview={isPortrait || desktop ? overview : undefined}
         />
 
         <div
           className="content-detail-inner"
-          data-single-movie={
-            (!localTitle && rowType !== "series" && rows.length === 1 &&
-              !selectingEpisodes && !episodeSearch && !resumeButton) || undefined
-          }
+          data-single-movie={(!desktop && singleMovie) || undefined}
         >
-          {!isPortrait && (
-            <ContentOverview
-              description={description}
-              providerName={providerName}
-              isSaved={isInWatchList}
-              onSearch={() => navigate(`/search?q=${encodeURIComponent(title)}`)}
-              onToggleSaved={toggleWatchList}
-              onOpenWeb={webUrl ? () => void openUrl(webUrl) : undefined}
-              onOpenStory={info.tmdbId || info.imdbId ? () => setStoryOpen(true) : undefined}
-              onOpenTrailer={trailerUrl ? () => void openUrl(trailerUrl) : undefined}
-              primaryAction={resumeButton}
-            />
-          )}
+          {!isPortrait && !desktop && overview}
 
-          {localTitle ? <LocalSeasonList title={localTitle} themeStyle={paletteStyle} /> : <section className="content-episodes-section" aria-label="Available links">
-            {/* Without the search field, the sort button sits beside the season picker. */}
-            <div className="season-row">
-              <SeasonSelector
-                seasons={filteredLinkList}
-                activeSeason={activeSeason}
-                themeStyle={paletteStyle}
-                onChange={(season) => {
-                  setActiveSeason(season);
-                  localStorage.setItem(`vega_season_${link}`, season.title);
-                }}
-              />
-              {!showEpisodeSearch && sortButton}
-            </div>
-
-            {showEpisodeSearch && (
-              <div className="episode-tools">
-                <EpisodeSearchField
-                  value={episodeSearch}
-                  onChange={setEpisodeSearch}
-                  tvMode={tvMode}
-                />
-                {sortButton}
-              </div>
-            )}
-
-            {selectingEpisodes && (
-              <div className="episode-selection-toolbar">
-                <span>{selectedEpisodes.size} selected</span>
-                <FocusableButton disabled={Boolean(batchProgress)} onClick={() => setSelectedEpisodes(new Set(displayedRows.map(({ episode }) => episode.link)))}>Select all</FocusableButton>
-                <FocusableButton disabled={Boolean(batchProgress)} onClick={() => setSelectedEpisodes(new Set())}>Clear</FocusableButton>
-                <FocusableButton
-                  disabled={Boolean(batchProgress) || !selectedEpisodes.size}
-                  onClick={() => {
-                    const marked = chronologicalRows.filter((ep) => selectedEpisodes.has(ep.link));
-                    applyManualWatch(marked, true);
-                    setSelectingEpisodes(false);
-                    setSelectedEpisodes(new Set());
-                  }}
-                >
-                  Mark watched
-                </FocusableButton>
-                <FocusableButton
-                  disabled={Boolean(batchProgress) || !selectedEpisodes.size}
-                  onClick={() => {
-                    const marked = chronologicalRows.filter((ep) => selectedEpisodes.has(ep.link));
-                    applyManualWatch(marked, false);
-                    setSelectingEpisodes(false);
-                    setSelectedEpisodes(new Set());
-                  }}
-                >
-                  Mark unwatched
-                </FocusableButton>
-                {selectedEpisodes.size === 1 && (
-                  <FocusableButton
-                    disabled={Boolean(batchProgress)}
-                    onClick={() => {
-                      const selectedLink = Array.from(selectedEpisodes)[0];
-                      const marked = episodesUpTo(chronologicalRows, selectedLink);
-                      applyManualWatch(marked, true);
-                      setSelectingEpisodes(false);
-                      setSelectedEpisodes(new Set());
-                    }}
-                  >
-                    Mark up to here
-                  </FocusableButton>
-                )}
-                <FocusableButton disabled={Boolean(batchProgress) || !selectedEpisodes.size} onClick={() => void runSelectedEpisodes("copy")}>Copy links</FocusableButton>
-                {isTauriRuntime() && <FocusableButton disabled={Boolean(batchProgress) || !selectedEpisodes.size} onClick={() => void runSelectedEpisodes("download")}>Download</FocusableButton>}
-                {batchProgress ? <FocusableButton onClick={() => batchController.current?.abort()}>Cancel</FocusableButton> :
-                  <FocusableButton onClick={() => { setSelectingEpisodes(false); setSelectedEpisodes(new Set()); setBatchResult(""); }}>Exit selection</FocusableButton>}
-                <span role="status">{batchProgress || batchResult}</span>
-              </div>
-            )}
-
-            {episodeLoading ? (
-              <div className="content-skeleton-episode-grid" aria-label="Loading episodes">
-                {Array.from({ length: 6 }, (_, index) => (
-                  <div className="content-skeleton-episode-card" key={index}>
-                    <Skeleton className="content-skeleton-thumbnail" />
-                    <div className="content-skeleton-episode-copy">
-                      <Skeleton />
-                      <Skeleton />
-                    </div>
-                    <Skeleton className="content-skeleton-download" />
-                  </div>
-                ))}
-              </div>
-            ) : episodeError && !rows.length ? (
-              <div className="episodes-inline-state error"><LuCircleAlert size={22} /><span>Episodes could not be loaded.</span></div>
-            ) : displayedRows.length ? (
-              <div className="content-episode-list">
-                {displayedRows.map(({ episode, sourceIndex }, index) => {
-                  const progressKey = activeSeason?.episodesLink ? String(sourceIndex) : `direct_${sourceIndex}`;
-                  const progressData = episodesProgress[progressKey];
-                  const progressPercent = progressData?.duration ? Math.min((progressData.position / progressData.duration) * 100, 100) : 0;
-                  const isEpisodeWatched = progressPercent > watchedPercentThreshold;
-                  const groupTitle = activeSeason?.title || "Default";
-                  const isSingleMovie =
-                    rowType !== "series" &&
-                    !activeSeason?.episodesLink &&
-                    (activeSeason?.directLinks?.length || 0) <= 1;
-                  const baseId = createEpisodeDownloadId({
-                    baseTitle: title,
-                    groupTitle,
-                    itemIndex: sourceIndex,
-                    episodeName: episode.title,
-                    link: episode.link,
-                    isDirect: !activeSeason?.episodesLink,
-                    isSingleMovie,
-                  });
-                  const storedDownload = findEpisodeDownload(downloadList, {
-                    downloadId: baseId,
-                    infoUrl: link,
-                    link: episode.link,
-                    seasonTitle: groupTitle,
-                    episodeName: episode.title,
-                  });
-                  const id = storedDownload?.id || baseId;
-                  const hasDownloadedSubtitles = findEpisodeSubtitleDownloads(
-                    downloadList,
-                    {
-                      downloadId: baseId,
-                      videoDownloadId: storedDownload?.id,
-                      infoUrl: link,
-                      link: episode.link,
-                      seasonTitle: groupTitle,
-                      episodeName: episode.title,
-                    },
-                  ).some((item) => item.status === "completed");
-                  const storedDownloadId = storedDownload?.id || id;
-                  const displayTitle =
-                    episode.title?.trim() ||
-                    (rows.length === 1
-                      ? activeSeason?.title && activeSeason.title.toLowerCase() !== "default"
-                        ? activeSeason.title
-                        : "Play"
-                      : `${activeSeason?.title || "Episode"} ${sourceIndex + 1}`);
-                  const playIndex = Math.max(0, findEpisodeIndex(playableRows, episode));
-                  return (
-                    <EpisodeRow
-                      key={`${episode.link}-${index}`}
-                      index={index}
-                      title={displayTitle}
-                      description={episode.description}
-                      image={episode.image}
-                      progressPercent={progressPercent}
-                      watched={isEpisodeWatched}
-                      download={storedDownload}
-                      hideDownload={!canDownload}
-                      hasDownloadedSubtitles={hasDownloadedSubtitles}
-                      extracting={extractingId === id}
-                      selecting={selectingEpisodes}
-                      selected={selectedEpisodes.has(episode.link)}
-                      onToggleWatched={() => applyManualWatch([episode], !isEpisodeWatched)}
-                      onPlay={(event) => {
-                        if (selectingEpisodes || event?.ctrlKey || event?.metaKey) {
-                          if (batchProgress) return;
-                          setSelectingEpisodes(true);
-                          setBatchResult("");
-                          setSelectedEpisodes((previous) => {
-                            const next = new Set(previous);
-                            if (next.has(episode.link)) next.delete(episode.link);
-                            else next.add(episode.link);
-                            return next;
-                          });
-                        } else play(playableRows, playIndex, rowType);
-                      }}
-                      onDownload={(e) => {
-                        const isLongPress = Boolean(e?.ctrlKey || e?.metaKey);
-                        void prepareDownload(episode, sourceIndex, rowType, groupTitle, id, isLongPress);
-                      }}
-                      onDeleteDownload={() => void cancelDownload(storedDownloadId)}
-                      onShowDetails={episode.description?.trim() ? () => setEpisodeDetails({
-                        title: episode.title || displayTitle,
-                        description: episode.description.trim(),
-                        image: episode.image,
-                      }) : undefined}
-                    />
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="episodes-inline-state"><span>No playable links are available for this selection.</span></div>
-            )}
-          </section>}
+          {!inHero && availableLinks}
+          {desktop && <DesktopExtras story={story} title={title} description={description}
+            year={year} provider={providerName} artwork={bgImage} trailer={trailerUrl}
+            runtime={meta?.runtime || info.runtime} />}
         </div>
 
+        {pickerOpen && <EpisodePicker episodes={chronologicalRows} progress={batchProgress}
+          result={batchResult} links={webLinks} onStart={choice => void runSelectedEpisodes("download", choice)}
+          onCancel={() => batchController.current?.abort()} onClose={() => { setPickerOpen(false); setWebLinks([]); }} />}
         <DownloadServerDialog
           isOpen={isDownloadDialogOpen}
           onClose={() => {
@@ -1256,8 +1308,11 @@ export const MetaPage: React.FC = () => {
         />
         <LibraryCollectionDialog
           open={collectionPickerOpen}
-          onOpenChange={setCollectionPickerOpen}
-          item={{ title, poster: posterImage, link, provider: activeProviderValue }}
+          onOpenChange={open => {
+            setCollectionPickerOpen(open);
+            if (!open) setEpisodePicker(null);
+          }}
+          item={episodePicker ?? { title, poster: posterImage, link, provider: activeProviderValue }}
           restoreFocusKey="CONTENT_WATCHLIST"
         />
       </main>

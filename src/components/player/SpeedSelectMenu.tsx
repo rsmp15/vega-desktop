@@ -1,6 +1,7 @@
+import { PlaybackMenu } from "./PlaybackMenu";
 import React, { useEffect } from "react";
 import { useFocusable, FocusContext } from "@noriginmedia/norigin-spatial-navigation-react";
-import { LuCheck as Check } from "react-icons/lu";
+import { Check } from "../BitChordIcons";
 import { FocusableButton } from "../layout/FocusableButton";
 import { settingsStorage } from "../../lib/storage";
 
@@ -33,11 +34,9 @@ export const SpeedSelectMenu: React.FC<SpeedSelectMenuProps> = ({
     }
   }, [focusSelf, tvMode]);
 
-  const stop = (e: React.MouseEvent) => e.stopPropagation();
-
   return (
     <FocusContext.Provider value={focusKey}>
-      <div ref={menuRef} className="inline-menu left" onClick={stop}>
+      <PlaybackMenu ref={menuRef} className="left" label="Playback speed">
         {SPEED_OPTIONS.map((rate) => {
           const isSelected = Math.abs(playbackRate - rate) < 0.01;
           return (
@@ -56,7 +55,7 @@ export const SpeedSelectMenu: React.FC<SpeedSelectMenuProps> = ({
             </FocusableButton>
           );
         })}
-      </div>
+      </PlaybackMenu>
     </FocusContext.Provider>
   );
 };

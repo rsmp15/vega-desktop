@@ -1,6 +1,7 @@
+import { PlaybackMenu } from "./PlaybackMenu";
 import React, { useEffect } from "react";
 import { useFocusable, FocusContext } from "@noriginmedia/norigin-spatial-navigation-react";
-import { LuCheck as Check } from "react-icons/lu";
+import { Check } from "../BitChordIcons";
 import { FocusableButton } from "../layout/FocusableButton";
 import { settingsStorage } from "../../lib/storage";
 import type { MpvChapter } from "../../lib/player/PlayerEngine";
@@ -36,11 +37,9 @@ export const ChaptersMenu: React.FC<ChaptersMenuProps> = ({
     }
   }, [focusSelf, tvMode]);
 
-  const stop = (e: React.MouseEvent) => e.stopPropagation();
-
   return (
     <FocusContext.Provider value={focusKey}>
-      <div ref={menuRef} className="inline-menu left chapters-menu" onClick={stop}>
+      <PlaybackMenu ref={menuRef} className="left chapters-menu" label="Chapters">
         {chapters.map((chapter, index) => {
           const isSelected = index === activeChapterIndex;
           return (
@@ -62,7 +61,7 @@ export const ChaptersMenu: React.FC<ChaptersMenuProps> = ({
             </FocusableButton>
           );
         })}
-      </div>
+      </PlaybackMenu>
     </FocusContext.Provider>
   );
 };

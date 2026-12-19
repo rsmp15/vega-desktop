@@ -1,3 +1,4 @@
+import { Switch as GlassSwitch } from "../liquid-glass/controls/Switch";
 import * as React from "react";
 import * as SwitchPrimitive from "@radix-ui/react-switch";
 import { useFocusable } from "@noriginmedia/norigin-spatial-navigation-react";
@@ -33,6 +34,14 @@ const Switch = React.forwardRef<
         forwardedRef.current = node;
       }
     };
+
+    if (!tvMode && !forwardedRef && props["aria-label"] && !props.onClick) {
+      return (
+        <GlassSwitch className={cn("glass-switch", className)} label={props["aria-label"]}
+          isSelected={checked} defaultSelected={props.defaultChecked} isDisabled={disabled}
+          onChange={onCheckedChange} id={props.id} name={props.name} />
+      );
+    }
 
     return (
       <SwitchPrimitive.Root

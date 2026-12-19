@@ -1,3 +1,7 @@
+import { Dropdown } from "@heroui/react/dropdown";
+import { Button } from "@heroui/react/button";
+import { Search, Plus, Filter as LuListFilter } from "../components/BitChordIcons";
+import { LuEllipsis, LuArrowUpRight } from "react-icons/lu";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useFocusable, FocusContext } from "@noriginmedia/norigin-spatial-navigation-react";
 import { setFocus, doesFocusableExist } from "@noriginmedia/norigin-spatial-navigation-core";
@@ -9,7 +13,6 @@ import {
   LuCloudDownload as DownloadCloud,
   LuGlobe as Globe,
   LuPackageOpen as PackageOpen,
-  LuPlus as Plus,
   LuRefreshCw as RefreshCw,
   LuSettings as SettingsIcon,
   LuTrash2 as Trash2,
@@ -159,6 +162,9 @@ export const ExtensionsPage: React.FC = () => {
   const [settingsProvider, setSettingsProvider] =
     useState<ProviderExtension | null>(null);
   const tvMode = settingsStorage.isTvModeEnabled();
+  const [query, setQuery] = useState("");
+  const [installedOnly, setInstalledOnly] = useState(false);
+  const [kind, setKind] = useState("");
 
   useEffect(() => {
     const update = () => setHideAdultProviders(settingsStorage.hideAdultProviders());
@@ -659,9 +665,17 @@ export const ExtensionsPage: React.FC = () => {
     }
   };
 
+  const kinds = [...new Set(providers.map(item => item.type).filter(Boolean))].sort();
+  const visibleProviders = tvMode ? providers : providers.filter(item =>
+    (!installedOnly || installedProviders.some(entry => isSameProvider(entry, item))) &&
+    (!kind || kind === item.type) &&
+    [item.display_name, item.type, item.source?.author].join(" ").toLowerCase().includes(query.trim().toLowerCase())
+  );
+
   return (
     <FocusContext.Provider value={pageFocusKey}>
-      <main ref={pageFocusRef} className="extensions-page">
+      <main ref={pageFocusRef} className={tvMode ? "extensions-page" : "extensions-page plugin-browser"}>
+      {tvMode ? (
       <header className="page-header extensions-header">
         <div className="page-header-copy">
           <h1 className="page-title">Providers</h1>
@@ -677,6 +691,45 @@ export const ExtensionsPage: React.FC = () => {
           <RefreshCw size={20} className={refreshing ? "spin" : ""} />
         </FocusableButton>
       </header>
+      ) : (
+        <div className="plugin-tools">
+          <header>
+            <h1>Plugins</h1>
+            <label className="plugin-search">
+              <Search size={20} />
+              <input type="search" placeholder="Search plugins" aria-label="Search plugins"
+                value={query} onChange={e => setQuery(e.target.value)} />
+            </label>
+            <Dropdown>
+              <Dropdown.Trigger className="plugin-add">Add <ChevronDown size={17} /></Dropdown.Trigger>
+              <Dropdown.Popover className="plugin-popover" placement="bottom end">
+                <Dropdown.Menu aria-label="Add plugin">
+                  <Dropdown.Item id="source" onAction={() => setShowAddSource(true)}>Add provider source</Dropdown.Item>
+                  <Dropdown.Item id="file" isDisabled={importingJson} onAction={() => void handleImportJson()}>Import JSON file</Dropdown.Item>
+                </Dropdown.Menu>
+              </Dropdown.Popover>
+            </Dropdown>
+          </header>
+          <div className="plugin-nav">
+            <Button aria-pressed={!installedOnly} onPress={() => setInstalledOnly(false)}>Plugins</Button>
+            <Button aria-pressed={installedOnly} onPress={() => setInstalledOnly(true)}>Installed</Button>
+            <Button className="plugin-manage" isDisabled={!sources.length} onPress={() => setShowSourcePicker(true)}
+              aria-label={activeSource ? "Manage " + getProviderSourceDisplayName(activeSource) : "Manage sources"}>Manage <LuArrowUpRight size={14} /></Button>
+            <Button aria-label="Refresh providers" isDisabled={!activeSource || refreshing}
+              onPress={() => activeSource && void refreshManifest(activeSource)}><RefreshCw size={16} className={refreshing ? "spin" : ""} /></Button>
+            <Dropdown>
+              <Dropdown.Trigger aria-label="Filter plugins" className={kind ? "filtered" : ""}><LuListFilter size={19} /></Dropdown.Trigger>
+              <Dropdown.Popover className="plugin-popover" placement="bottom end">
+                <Dropdown.Menu aria-label="Plugin type" selectionMode="single" selectedKeys={[kind || "all"]}
+                  onAction={id => setKind(id === "all" ? "" : String(id))}>
+                  <Dropdown.Item id="all">All types</Dropdown.Item>
+                  {kinds.map(type => <Dropdown.Item key={type} id={type}>{type}</Dropdown.Item>)}
+                </Dropdown.Menu>
+              </Dropdown.Popover>
+            </Dropdown>
+          </div>
+        </div>
+      )}
 
       {error && (
         <div className="extensions-error" role="alert">
@@ -692,7 +745,7 @@ export const ExtensionsPage: React.FC = () => {
         </div>
       )}
 
-      <section
+      {tvMode && <section
         className="source-control"
         aria-labelledby="provider-source-label"
       >
@@ -728,14 +781,14 @@ export const ExtensionsPage: React.FC = () => {
             <Plus size={23} />
           </FocusableButton>
         </div>
-      </section>
+      </section>}
 
       <section className="providers-section" aria-labelledby="providers-title">
         <div className="providers-section-heading">
           <div>
             <h2 id="providers-title">
-              Available
-              <span className="providers-count">{providers.length}</span>
+              {query.trim() ? "Results" : kind || (installedOnly ? "Installed" : "Available")}
+              <span className="providers-count">{visibleProviders.length}</span>
             </h2>
           </div>
           {refreshing && (
@@ -745,7 +798,12 @@ export const ExtensionsPage: React.FC = () => {
           )}
         </div>
 
-        {providers.length === 0 ? (
+        {!visibleProviders.length && providers.length > 0 ? (
+          <div className="providers-empty-state">
+            <h3>No matching plugins</h3>
+            <Button className="plugin-add" onPress={() => { setQuery(""); setKind(""); setInstalledOnly(false); }}>Show all plugins</Button>
+          </div>
+        ) : providers.length === 0 ? (
           <div className="providers-empty-state">
             <span className="providers-empty-icon">
               <PackageOpen size={31} />
@@ -768,7 +826,7 @@ export const ExtensionsPage: React.FC = () => {
           </div>
         ) : (
           <div className="providers-list">
-            {providers.map((provider) => {
+            {visibleProviders.map((provider) => {
               const key = providerKey(provider);
               const sourceLabel =
                 sourceLabelByAuthor.get(provider.source?.author || "") ||
@@ -849,6 +907,18 @@ export const ExtensionsPage: React.FC = () => {
                             {busy ? "Updating" : "Update"}
                           </FocusableButton>
                         )}
+                        {!tvMode ? (
+                          <Dropdown>
+                            <Dropdown.Trigger aria-label={`Manage ${provider.display_name}`} className="plugin-more"><LuEllipsis size={21} /></Dropdown.Trigger>
+                            <Dropdown.Popover className="plugin-popover" placement="bottom end">
+                              <Dropdown.Menu aria-label="Plugin options">
+                                {!active && <Dropdown.Item id="use" onAction={() => setProvider(provider)}>Use plugin</Dropdown.Item>}
+                                {provider.hasSettings && <Dropdown.Item id="settings" onAction={() => setSettingsProvider(provider)}>Settings</Dropdown.Item>}
+                                <Dropdown.Item id="remove" className="plugin-danger" onAction={() => setProviderToRemove(provider)}>Uninstall</Dropdown.Item>
+                              </Dropdown.Menu>
+                            </Dropdown.Popover>
+                          </Dropdown>
+                        ) : <>
                         {provider.hasSettings && (
                           <FocusableButton
                             className="provider-settings-button"
@@ -867,10 +937,12 @@ export const ExtensionsPage: React.FC = () => {
                         >
                           <Trash2 size={18} />
                         </FocusableButton>
+                        </>}
                       </>
                     ) : (
                       <FocusableButton
                         className="provider-install-button"
+                        aria-label={`Install ${provider.display_name}`}
                         onClick={() => void handleInstall(provider)}
                         disabled={busy}
                         focusKey={`PROVIDER_INSTALL_${key}`}
@@ -878,9 +950,9 @@ export const ExtensionsPage: React.FC = () => {
                         {busy ? (
                           <RefreshCw size={18} className="spin" />
                         ) : (
-                          <DownloadCloud size={18} />
+                          tvMode ? <DownloadCloud size={18} /> : <Plus size={22} />
                         )}
-                        {busy ? "Installing" : "Install"}
+                        {tvMode && (busy ? "Installing" : "Install")}
                       </FocusableButton>
                     )}
                   </div>

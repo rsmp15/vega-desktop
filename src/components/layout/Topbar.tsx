@@ -1,6 +1,6 @@
+import { Search } from "../BitChordIcons";
 import React, { useEffect, useRef, useState } from "react";
 import {
-  LuSearch as Search,
   LuX as X,
   LuTv as Tv,
   LuFilm as Film,

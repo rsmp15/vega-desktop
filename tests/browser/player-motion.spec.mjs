@@ -44,3 +44,41 @@ test('reduced motion skips overlay transitions',async({page})=>{
  await page.evaluate(()=>window.playerMotion.setVisible(false));
  await expect(controls).toHaveCSS('display','none');
 });
+
+test('desktop playback menus fit and preserve speed and lighting changes', async ({page}) => {
+  await page.setViewportSize({width: 800, height: 480});
+  await page.goto('/tests/browser/player-motion-fixture.html');
+  await expect(page.locator('.player-top-bar [aria-label="Ambient lighting"]')).toHaveCount(0);
+  await expect(page.locator('.player-actions-right [aria-label="Picture-in-Picture"]')).toBeInViewport();
+  const more = page.getByTitle('More actions');
+  await more.click();
+  const menu = page.getByRole('group', {name: 'Playback options'});
+  await expect(menu).toBeInViewport({ratio: 1});
+  const lighting = menu.getByText('Ambient lighting', {exact: true});
+  await lighting.click();
+  await expect(menu.locator('input[type=checkbox]')).toBeChecked();
+  await more.click();
+  await page.evaluate(() => document.documentElement.dataset.transparency = 'off');
+  await more.click();
+  await expect(menu).toHaveCSS('backdrop-filter', 'none');
+  await expect(menu.locator('input[type=checkbox]')).toBeChecked();
+  await lighting.click();
+  await expect(menu.locator('input[type=checkbox]')).not.toBeChecked();
+  await page.getByTitle('Playback speed').click();
+  await page.getByText('1.5x', {exact: true}).click();
+  await expect(page.getByTitle('Playback speed')).toContainText('1.5');
+});
+
+test('PiP button enters and exits using the Libmedia canvas', async ({page}) => {
+  await page.goto('/tests/browser/player-motion-fixture.html');
+  test.skip(!await page.evaluate(() => document.pictureInPictureEnabled), 'Browser has no PiP');
+  await page.locator('.libmedia-surface canvas').evaluate(canvas => {
+    const ctx = canvas.getContext('2d');
+    setInterval(() => ctx.fillRect(0, 0, 100, 100), 50);
+  });
+  const button = page.getByRole('button', {name: 'Picture-in-Picture'});
+  await button.click();
+  await expect.poll(() => page.evaluate(() => !!document.pictureInPictureElement)).toBe(true);
+  await button.click();
+  await expect.poll(() => page.evaluate(() => !!document.pictureInPictureElement)).toBe(false);
+});

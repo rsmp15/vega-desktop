@@ -18,11 +18,10 @@ import {
   LuGauge as Gauge,
   LuPictureInPicture as PictureInPicture,
   LuRectangleHorizontal as RectangleHorizontal,
-  LuServer as ServerIcon,
+  LuCloud as ServerIcon,
   LuTv as Tv,
   LuAudioLines,
   LuList as ChaptersIcon,
-  LuX as X,
   LuEllipsisVertical as MoreVertical,
 } from "react-icons/lu";
 import {
@@ -44,7 +43,9 @@ import type { PlayerControlStyle } from "../lib/player/controlStyle";
 import type { SkipInterval } from "../lib/providers/types";
 import { SearchSubtitlesModal } from "../components/SearchSubtitlesModal";
 import { settingsStorage } from "../lib/storage";
+import { X } from "../components/BitChordIcons";
 import { FocusableButton } from "../components/layout/FocusableButton";
+import "./PlaybackGlass.css";
 import { ControlsFocusProvider } from "../lib/context/ControlsFocusContext";
 import { TimelineScrubber } from "../components/player/TimelineScrubber";
 import { AudioTrackMenu } from "../components/player/AudioTrackMenu";
@@ -881,6 +882,7 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
                     focusable={true}
                     focusKey="PLAYER_CHAPTERS"
                     className={`action-btn text-btn chapter-action ${openMenu === "chapters" ? "active" : ""}`}
+                    aria-expanded={openMenu === "chapters"}
                     onClick={(event) => toggleMenu(event, "chapters")}
                     title={activeChapter?.title || `${chapters.length} chapters`}
                   >
@@ -906,6 +908,7 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
                   focusable={true}
                   focusKey="PLAYER_AUDIO"
                   className={`action-btn text-btn ${openMenu === "audio" ? "active" : ""}`}
+                  aria-expanded={openMenu === "audio"}
                   onClick={(e) => toggleMenu(e, "audio")}
                   title="Audio"
                   aria-label="Audio"
@@ -938,6 +941,7 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
                   focusable={true}
                   focusKey="PLAYER_SUBTITLES"
                   className={`action-btn text-btn ${openMenu === "subtitle" ? "active" : ""}`}
+                  aria-expanded={openMenu === "subtitle"}
                   onClick={(e) => toggleMenu(e, "subtitle")}
                   title="Subtitles"
                   aria-label="Subtitles"
@@ -972,6 +976,7 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
                     focusable={true}
                     focusKey="PLAYER_SPEED"
                     className={`action-btn text-btn ${openMenu === "speed" ? "active" : ""}`}
+                    aria-expanded={openMenu === "speed"}
                     onClick={(e) => toggleMenu(e, "speed")}
                     title="Playback speed"
                     aria-label="Playback speed"
@@ -1018,23 +1023,22 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
                 </FocusableButton>
               )}
 
-              {isTauriRuntime() && <FocusableButton
-                focusable={true}
+
+              <FocusableButton
                 focusKey="PLAYER_PIP"
-                className={`action-btn text-btn ${isPip ? "active" : ""}`}
+                className="action-btn text-btn"
                 onClick={onTogglePip}
-                title="Picture-in-Picture"
+                title="Picture-in-Picture (I)"
                 aria-label="Picture-in-Picture"
               >
                 <PictureInPicture size={20} />
-                <span>PIP</span>
-              </FocusableButton>}
-
+              </FocusableButton>
               <div className="inline-menu-container">
                 <FocusableButton
                   focusable={true}
                   focusKey="PLAYER_SERVER"
                   className={`action-btn text-btn ${openMenu === "server" ? "active" : ""}`}
+                  aria-expanded={openMenu === "server"}
                   onClick={(e) => toggleMenu(e, "server")}
                   title={selectedStream?.server || selectedStream?.quality || "Server"}
                 >
@@ -1060,6 +1064,7 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
                   focusable={true}
                   focusKey="PLAYER_QUALITY"
                   className={`action-btn text-btn ${openMenu === "quality" ? "active" : ""}`}
+                  aria-expanded={openMenu === "quality"}
                   onClick={(e) => toggleMenu(e, "quality")}
                   title="Video quality"
                   aria-label="Video quality"
@@ -1126,6 +1131,7 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
                   focusable={true}
                   focusKey="PLAYER_MORE"
                   className={`action-btn text-btn ${openMenu === "more" ? "active" : ""}`}
+                  aria-expanded={openMenu === "more"}
                   onClick={(event) => toggleMenu(event, "more")}
                   title="More actions"
                   aria-label="More player actions"
@@ -1183,7 +1189,7 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
             >
               <section
                 ref={shortcutsRef as any}
-                className="player-shortcuts-dialog"
+                className="player-shortcuts-dialog glass-pane"
                 role="dialog"
                 aria-modal="true"
                 aria-label="Keyboard shortcuts"
@@ -1227,7 +1233,7 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
                   ["I", "Toggle picture-in-picture"],
                   ["N / P", "Next / Previous episode"],
                   ["?", "Show or hide shortcuts"],
-                ].filter(([shortcut]) => shortcut !== "I" || isTauriRuntime()).map(([shortcut, action]) => (
+                ].map(([shortcut, action]) => (
                   <div className="player-shortcut-row" key={shortcut}>
                     <kbd>{shortcut}</kbd>
                     <span>{action}</span>

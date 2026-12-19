@@ -150,7 +150,8 @@ export const DownloadsSettings: React.FC = () => {
               </p>
             </div>
             <div className="slider-control">
-              <FocusableSlider
+              <FocusableSlider label="Connections per Download"
+
                 min={MIN_DOWNLOAD_CONNECTIONS}
                 max={MAX_DOWNLOAD_CONNECTIONS}
                 step={1}

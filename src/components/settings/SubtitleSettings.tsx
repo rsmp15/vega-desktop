@@ -1,3 +1,4 @@
+import { RangeSlider } from "../liquid-glass/controls/RangeSlider";
 import React, { useState, useEffect } from 'react';
 import { settingsStorage } from '../../lib/storage';
 import { SUBTITLE_ENCODING_OPTIONS } from '../../lib/player/subtitleEncoding';
@@ -60,7 +61,7 @@ const SHADOW_COLOR_PRESETS = [
   { label: 'None', value: 'transparent' },
 ];
 
-export const FocusableSlider = ({ value, min, max, step, onChange, className }: any) => {
+export const FocusableSlider = ({ label, value, min, max, step, onChange, className }: any) => {
   const tvMode = settingsStorage.isTvModeEnabled();
   
   const { ref, focused } = useFocusable({
@@ -82,8 +83,15 @@ export const FocusableSlider = ({ value, min, max, step, onChange, className }: 
     }
   });
 
+  if (!tvMode) {
+    return (
+      <RangeSlider label={label} min={min} max={max} step={step} value={value}
+        onChange={next => onChange({ target: { value: String(next) } })} />
+    );
+  }
+
   return (
-    <input 
+    <input
       ref={ref as any}
       type="range" 
       min={min} 
@@ -360,7 +368,8 @@ export const SubtitleSettings: React.FC = () => {
             <div className="settings-info">
               <h3 className="label-lg">Font Size ({fontSize}px)</h3>
             </div>
-            <FocusableSlider 
+            <FocusableSlider label="Font Size"
+
               min={12} 
               max={100} 
               step={2} 
@@ -377,7 +386,8 @@ export const SubtitleSettings: React.FC = () => {
             <div className="settings-info">
               <h3 className="label-lg">Font Weight ({getFontWeightLabel(fontWeight)})</h3>
             </div>
-            <FocusableSlider 
+            <FocusableSlider label="Font Weight"
+
               min={100} 
               max={900} 
               step={100} 
@@ -409,7 +419,8 @@ export const SubtitleSettings: React.FC = () => {
             <div className="settings-info">
               <h3 className="label-lg">Outline Size ({outlineSize}px)</h3>
             </div>
-            <FocusableSlider 
+            <FocusableSlider label="Outline Size"
+
               min={0} 
               max={10} 
               step={1} 
@@ -452,7 +463,8 @@ export const SubtitleSettings: React.FC = () => {
             <div className="settings-info">
               <h3 className="label-lg">Shadow Size ({shadowSize}px)</h3>
             </div>
-            <FocusableSlider 
+            <FocusableSlider label="Shadow Size"
+
               min={0} 
               max={10} 
               step={1} 
@@ -484,7 +496,8 @@ export const SubtitleSettings: React.FC = () => {
             <div className="settings-info">
               <h3 className="label-lg">Bottom Padding ({bottomPadding}px)</h3>
             </div>
-            <FocusableSlider 
+            <FocusableSlider label="Bottom Padding"
+
               min={0} 
               max={50} 
               step={5} 

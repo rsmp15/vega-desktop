@@ -1,50 +1,50 @@
-/* The native shell sets platform-windows. Keep browser and TV layouts independent. */
-body.platform-windows {
+/* Shared desktop styling. Native window controls remain Windows-only. */
+body:is(.platform-windows, .desktop-web) {
   --win-hairline: color-mix(in srgb, var(--on-surface) 13%, transparent);
   --win-panel: color-mix(in srgb, var(--surface-container-lowest) 78%, transparent);
 }
 
-.platform-windows .nav-group {
+:is(.platform-windows, .desktop-web) .nav-group {
   gap: clamp(2px, 1vh - 4px, 5px);
 }
 
-.platform-windows .nav-item,
-.platform-windows .nav-indicator {
+:is(.platform-windows, .desktop-web) .nav-item,
+:is(.platform-windows, .desktop-web) .nav-indicator {
   border-radius: 14px;
 }
 
-.platform-windows .nav-item.active .nav-indicator {
+:is(.platform-windows, .desktop-web) .nav-item.active .nav-indicator {
   background: color-mix(in srgb, var(--primary) 13%, var(--surface-container-lowest));
   box-shadow: inset 0 0 0 1px var(--win-hairline);
 }
 
-.platform-windows .nav-item.active .nav-icon {
+:is(.platform-windows, .desktop-web) .nav-item.active .nav-icon {
   color: var(--primary);
 }
 
-.platform-windows .topbar :is(.search-container, .provider-switcher-button) {
+:is(.platform-windows, .desktop-web) .topbar :is(.search-container, .provider-switcher-button) {
   border-radius: 22px;
   backdrop-filter: blur(20px);
 }
 
-.platform-windows .topbar :is(.search-container, .provider-switcher-button):not(:hover, :focus-within, .tv-focus) {
+:is(.platform-windows, .desktop-web) .topbar :is(.search-container, .provider-switcher-button):not(:hover, :focus-within, .tv-focus) {
   background: var(--win-panel);
   border-color: var(--win-hairline);
 }
 
 /* Keep the first shelf in view while leaving room for three lines and the controls. */
 @media (min-width: 960px) {
-  .platform-windows .hero-container {
+  :is(.platform-windows, .desktop-web) .hero-container {
     height: clamp(470px, 59vh, 780px);
   }
 
-  .platform-windows .hero-content {
+  :is(.platform-windows, .desktop-web) .hero-content {
     width: min(60%, 720px);
     padding: 0 calc(var(--spacing-gutter) + 44px) 56px;
     gap: 14px;
   }
 
-  .platform-windows .hero-title {
+  :is(.platform-windows, .desktop-web) .hero-title {
     font-size: clamp(38px, min(4vw, 7vh), 68px);
     line-height: 1.05;
     letter-spacing: -0.045em;
@@ -56,19 +56,19 @@ body.platform-windows {
     overflow: hidden;
   }
 
-  .platform-windows .hero-logo {
+  :is(.platform-windows, .desktop-web) .hero-logo {
     max-height: 115px;
     max-width: 100%;
   }
 
-  .platform-windows .hero-description {
+  :is(.platform-windows, .desktop-web) .hero-description {
     font-size: 16px;
     line-height: 1.55;
     max-width: 52ch;
     color: color-mix(in srgb, var(--on-surface) 83%, transparent);
   }
 
-  .platform-windows .hero-dots {
+  :is(.platform-windows, .desktop-web) .hero-dots {
     margin-top: 10px;
     gap: 8px;
   }
@@ -76,150 +76,209 @@ body.platform-windows {
 
 }
 
-.platform-windows .hero-vignette {
+:is(.platform-windows, .desktop-web) .hero-vignette {
   background:
     linear-gradient(180deg, rgb(0 0 0 / 38%), transparent 24%),
     linear-gradient(0deg, var(--background), transparent 56%),
     linear-gradient(90deg, var(--background), color-mix(in srgb, var(--background) 64%, transparent) 32%, transparent 78%);
 }
 
-.platform-windows .hero-actions .btn-play {
+:is(.platform-windows, .desktop-web) .hero-actions .btn-play {
   height: 46px;
   padding-inline: 28px 34px;
   border-radius: 24px;
   font-weight: 650;
 }
 
-.platform-windows .slider-title {
+:is(.platform-windows, .desktop-web) .slider-title {
   font-size: 22px;
   letter-spacing: -0.025em;
   font-weight: 700;
 }
 
-.platform-windows .post-card,
-.platform-windows .post-image-container {
+:is(.platform-windows, .desktop-web) .post-card,
+:is(.platform-windows, .desktop-web) .post-image-container {
   border-radius: 14px;
 }
 
-.platform-windows .post-card:not(:hover, .tv-focus) .post-image-container {
+:is(.platform-windows, .desktop-web) .post-card:not(:hover, .tv-focus) .post-image-container {
   border-color: var(--win-hairline);
 }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .platform-windows .slider-row:not(.is-dragging) .post-card:hover {
+  :is(.platform-windows, .desktop-web) .slider-row:not(.is-dragging) .post-card:hover {
     transform: translateY(-4px);
   }
 }
 
-.platform-windows .content-hero .content-back-button:not(:hover, :focus-visible, .tv-focus) {
+:is(.platform-windows, .desktop-web) .content-hero .content-back-button:not(:hover, :focus-visible, .tv-focus) {
   background: var(--win-panel);
 }
 
-.platform-windows .content-hero .content-back-button {
+:is(.platform-windows, .desktop-web) .content-hero .content-back-button {
   border-radius: 50%;
   backdrop-filter: blur(18px);
   box-shadow: inset 0 0 0 1px var(--win-hairline);
 }
 
-.platform-windows .content-info-action {
+:is(.platform-windows, .desktop-web) .content-info-action {
   border-radius: 22px;
   height: 40px;
   padding-inline: 16px;
 }
 
-/* A tinted layer behind the rail keeps its glass visible over flat themes. */
-.platform-windows .layout-root {
-  background:
-    radial-gradient(ellipse 280px 52vh at left top, color-mix(in srgb, var(--primary) 14%, transparent), transparent),
-    radial-gradient(ellipse 220px 40vh at left bottom, rgb(64 128 255 / 14%), transparent),
-    var(--background);
+/* The rail and the exposed corners of the content pane share one surface. */
+:is(.platform-windows,.desktop-web) .layout-root {
+  background: color-mix(in srgb, var(--background) 91%, var(--on-surface));
 }
-
-.platform-windows .sidebar {
-  border-right: 1px solid var(--win-hairline);
-  background: color-mix(in srgb, var(--surface-container) 48%, transparent);
-  backdrop-filter: blur(24px) saturate(145%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 6%);
+:is(.platform-windows,.desktop-web) .layout-main {
+  background:transparent;
+  padding-top:10px;
 }
-
-.platform-windows .sidebar-nav {
-  overflow-y: auto;
-  padding-inline: 2px;
-  scrollbar-width: thin;
+:is(.platform-windows,.desktop-web) .layout-content {
+  border-radius:14px 0 0 14px;
+  background:var(--background);
 }
-
-.platform-windows .sidebar:not(.collapsed) .nav-item {
-  min-height: 46px;
+:is(.platform-windows,.desktop-web) .layout-root .sidebar {
+  border:0;
+  background:transparent;
+  padding:10px 10px 14px;
+  width:184px;
+  flex-basis:184px;
 }
+:is(.platform-windows,.desktop-web) .sidebar .sidebar-brand {
+  justify-content:space-between;
+  flex-direction:row-reverse;
+  padding-inline:8px 0;
+}
+:is(.platform-windows,.desktop-web) .sidebar .sidebar-menu-toggle {
+  display:grid;
+  place-items:center;
+  color:var(--on-surface-variant);
+}
+:is(.platform-windows,.desktop-web) .sidebar .sidebar-brand-name { display:block; font-size:16px; font-weight:600; }
+:is(.platform-windows,.desktop-web) .sidebar .sidebar-brand-icon { width:24px; height:24px; flex-basis:24px; }
+:is(.platform-windows,.desktop-web) .sidebar-nav {
+  overflow-y:auto;
+  scrollbar-width:thin;
+  scrollbar-color:#8883 transparent;
+}
+:is(.platform-windows,.desktop-web) .sidebar .sidebar-nav .nav-item {
+  min-height:38px;
+  flex-direction:row;
+  justify-content:flex-start;
+  gap:11px;
+  padding:0 10px;
+  border-radius:12px;
+  text-align:left;
+  color:color-mix(in srgb,var(--on-surface) 85%,transparent);
+}
+:is(.platform-windows,.desktop-web) .sidebar .nav-label { font-size:14px; font-weight:450; }
+:is(.platform-windows,.desktop-web) .sidebar .nav-icon { color:var(--on-surface-variant); }
+:is(.platform-windows,.desktop-web) .sidebar .nav-item.active .nav-indicator {
+  background:color-mix(in srgb,var(--on-surface) 9%,transparent);
+  box-shadow:none;
+  border-radius:12px;
+}
+:is(.platform-windows,.desktop-web) .sidebar .nav-item.active :is(.nav-label,.nav-icon) { color:var(--on-surface); }
+:is(.platform-windows,.desktop-web) .layout-root .sidebar.collapsed { width:60px; flex-basis:60px; }
+:is(.platform-windows,.desktop-web) .sidebar.collapsed :is(.sidebar-logo,.nav-label) { display:none; }
+:is(.platform-windows,.desktop-web) .sidebar.collapsed .sidebar-brand { padding:0; justify-content:center; }
+:is(.platform-windows,.desktop-web) .sidebar.collapsed .nav-item { justify-content:center; padding:0; }
+:is(.platform-windows,.desktop-web) .sidebar .nav-group-utility { border-color:var(--win-hairline); padding-top:10px; }
 
-.platform-windows .nav-item.active::before {
+:is(.platform-windows, .desktop-web) .nav-item.active::before {
   display: none;
 }
 
-.platform-windows .topbar.scrolled {
+:is(.platform-windows, .desktop-web) .topbar.scrolled {
   border-radius: 0 0 22px 22px;
   background: var(--win-panel);
   backdrop-filter: blur(24px) saturate(135%);
   border-color: var(--win-hairline);
 }
 
-.platform-windows :is(.provider-dropdown, .search-suggestions-dropdown) {
+:is(.platform-windows, .desktop-web) :is(.provider-dropdown, .search-suggestions-dropdown) {
   border-radius: 18px;
   box-shadow: 0 14px 40px rgb(0 0 0 / 25%);
 }
 
-.platform-windows :is(.downloads-page, .downloads-series-page, .search-page) {
+:is(.platform-windows, .desktop-web) :is(.downloads-page, .downloads-series-page) {
   padding: 10px clamp(12px, 2.5vw, 40px) 48px;
 }
 
-.platform-windows :is(.downloads-page, .downloads-series-page, .search-page) .page-title {
+:is(.platform-windows, .desktop-web) :is(.downloads-page, .downloads-series-page, .search-page) .page-title {
   font: 720 clamp(32px, 3vw, 46px)/1.15 var(--font-family-display);
   letter-spacing: -0.04em;
 }
 
-.platform-windows :is(.downloads-page, .downloads-series-page, .search-page) .section-title {
+:is(.platform-windows, .desktop-web) :is(.downloads-page, .downloads-series-page, .search-page) .section-title {
   font: 650 22px/1.3 var(--font-family-display);
   letter-spacing: -0.025em;
 }
 
-.platform-windows .search-page-header-container {
-  margin: 22px 0 30px;
+:is(.platform-windows, .desktop-web) .layout-content:has(> .search-page) {
+  padding: 0;
 }
 
-.platform-windows .search-page :is(.search-page-form, .search-page-form-wrapper) {
+:is(.platform-windows, .desktop-web) .layout-content > .search-page {
+  flex: 1 0 auto;
+  min-height: 100%;
+  padding: 20px var(--spacing-gutter) 48px;
+}
+
+/* Keep the native window controls clear of the search button. */
+.platform-windows .layout-content > .search-page {
+  padding-top: 40px;
+}
+
+:is(.platform-windows, .desktop-web) .search-page-header-container {
+  margin: 0 0 24px;
+}
+
+:is(.platform-windows, .desktop-web) .search-page > .page-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  margin: 0;
+}
+
+:is(.platform-windows, .desktop-web) .search-page :is(.search-page-form, .search-page-form-wrapper) {
   max-width: none;
   min-width: 0;
 }
 
-.platform-windows .search-page-form-inner {
+:is(.platform-windows, .desktop-web) .search-page-form-inner {
   height: 50px;
   padding-inline: 18px 8px;
   border-radius: 17px;
   border-color: var(--win-hairline);
 }
 
-.platform-windows .search-page-form-inner:focus-within {
+:is(.platform-windows, .desktop-web) .search-page-form-inner:focus-within {
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 42%, transparent);
 }
 
-.platform-windows .search-page-input {
+:is(.platform-windows, .desktop-web) .search-page-input {
   font-size: 16px;
 }
 
-.platform-windows .search-page-submit {
+:is(.platform-windows, .desktop-web) .search-page-submit {
   height: 50px;
   border-radius: 25px;
   padding-inline: 26px;
 }
 
-.platform-windows .search-page .search-grid {
+:is(.platform-windows, .desktop-web) .search-page .search-grid {
   margin-top: 16px;
   gap: 18px;
 }
 
 /* Keep captions for missing artwork, episode progress and touch input. */
 @media (hover: hover) {
-  .platform-windows .post-card:not(.post-card-landscape, .post-card-square):has(.post-image):not(:has(.post-subtitle, .post-progress-bar-container)) {
+  :is(.platform-windows, .desktop-web) .post-card:not(.post-card-landscape, .post-card-square):has(.post-image):not(:has(.post-subtitle, .post-progress-bar-container)) {
     position: relative;
 
     & .post-copy {
@@ -244,45 +303,45 @@ body.platform-windows {
   }
 }
 
-.platform-windows .downloads-section-heading {
+:is(.platform-windows, .desktop-web) .downloads-section-heading {
   justify-content: flex-start;
   gap: 10px;
 }
 
-.platform-windows .downloads-count-chip {
+:is(.platform-windows, .desktop-web) .downloads-count-chip {
   padding: 3px 9px;
   background: var(--surface-container-high);
   color: var(--on-surface-variant);
   font-variant-numeric: tabular-nums;
 }
 
-.platform-windows :is(.active-download-card, .downloaded-episode-row) {
+:is(.platform-windows, .desktop-web) :is(.active-download-card, .downloaded-episode-row) {
   border-radius: 20px;
 }
 
-.platform-windows :is(.active-download-card, .downloaded-episode-row):not(:hover, :focus-within, :has(.tv-focus)) {
+:is(.platform-windows, .desktop-web) :is(.active-download-card, .downloaded-episode-row):not(:hover, :focus-within, :has(.tv-focus)) {
   border-color: var(--win-hairline);
   background: color-mix(in srgb, var(--surface-container-high) 66%, var(--background));
 }
 
-.platform-windows :is(.download-row-poster, .episode-search-field, .episode-sort-button) {
+:is(.platform-windows, .desktop-web) :is(.download-row-poster, .episode-search-field, .episode-sort-button) {
   border-radius: 13px;
 }
 
-.platform-windows :is(.download-action-button, .downloads-series-back, .download-library-delete, .episode-download-action, .search-action-btn) {
+:is(.platform-windows, .desktop-web) :is(.download-action-button, .downloads-series-back, .download-library-delete, .episode-download-action, .search-action-btn) {
   border-radius: 999px;
 }
 
-.platform-windows .download-row-meta {
+:is(.platform-windows, .desktop-web) .download-row-meta {
   font-variant-numeric: tabular-nums;
 }
 
-.platform-windows .download-library-grid {
+:is(.platform-windows, .desktop-web) .download-library-grid {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
   gap: 14px;
 }
 
-.platform-windows .download-library-card {
+:is(.platform-windows, .desktop-web) .download-library-card {
   display: flex;
   align-items: center;
   gap: 16px;
@@ -292,17 +351,17 @@ body.platform-windows {
   box-shadow: inset 0 0 0 1px var(--win-hairline);
 }
 
-.platform-windows .download-library-poster {
+:is(.platform-windows, .desktop-web) .download-library-poster {
   width: 74px;
   flex: none;
   border-radius: 12px;
 }
 
-.platform-windows .download-library-copy {
+:is(.platform-windows, .desktop-web) .download-library-copy {
   padding: 0;
 }
 
-.platform-windows .download-library-copy h3 {
+:is(.platform-windows, .desktop-web) .download-library-copy h3 {
   white-space: normal;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -310,71 +369,52 @@ body.platform-windows {
   overflow-wrap: anywhere;
 }
 
-.platform-windows .download-library-delete {
+:is(.platform-windows, .desktop-web) .download-library-delete {
   top: 12px;
   right: 10px;
 }
 
-.platform-windows .download-library-card:focus-within .download-library-delete {
+:is(.platform-windows, .desktop-web) .download-library-card:focus-within .download-library-delete {
   opacity: 1;
   pointer-events: auto;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .platform-windows .post-copy {
+  :is(.platform-windows, .desktop-web) .post-copy {
     transition: opacity 180ms ease;
   }
 
-  .platform-windows :is(.download-library-card, .search-grid .post-card) {
+  :is(.platform-windows, .desktop-web) :is(.download-library-card, .search-grid .post-card) {
     transition: transform 220ms cubic-bezier(.2,.75,.25,1), background-color 180ms ease;
   }
 
-  .platform-windows :is(.download-library-card, .search-grid .post-card):hover {
+  :is(.platform-windows, .desktop-web) :is(.download-library-card, .search-grid .post-card):hover {
     transform: translateY(-3px);
   }
 }
 
-.platform-windows .layout-root:has(.content-detail-page) {
-  background: var(--surface-container);
-}
-
-.platform-windows .layout-root:has(.content-detail-page) .sidebar {
-  border-right-color: transparent;
-  box-shadow: none;
-}
-
-.platform-windows .layout-main:has(.content-detail-page) {
-  padding-top: 10px;
-  background: transparent;
-}
-
-.platform-windows .layout-content:has(> .content-detail-page) {
-  border-radius: 14px 0 0 14px;
-  background: var(--background);
-}
-
 /* Title artwork and controls share the same center line as the phone layout. */
-.platform-windows .content-detail-page {
+:is(.platform-windows, .desktop-web) .content-detail-page {
   --detail-gutter: clamp(14px, 2vw, 32px);
-  padding: var(--detail-gutter);
+  padding: 0;
 }
 
-.platform-windows .content-hero {
+:is(.platform-windows, .desktop-web) .content-hero {
   border-radius: 0;
   overflow: clip;
   background: var(--detail-surface-low);
 }
 
-.platform-windows .content-hero-media {
+:is(.platform-windows, .desktop-web) .content-hero-media {
   min-height: 280px;
   max-height: min(52vh, 620px);
 }
 
-.platform-windows .content-hero:not(.is-portrait) .content-hero-scrim {
+:is(.platform-windows, .desktop-web) .content-hero:not(.is-portrait) .content-hero-scrim {
   background: linear-gradient(180deg, rgb(0 0 0 / 15%), transparent 32%, rgb(0 0 0 / 28%) 56%, var(--detail-surface-low));
 }
 
-.platform-windows .content-hero-inner {
+:is(.platform-windows, .desktop-web) .content-hero-inner {
   margin-top: -94px;
   display: flex;
   align-items: center;
@@ -385,49 +425,49 @@ body.platform-windows {
   text-align: center;
 }
 
-.platform-windows .content-hero-inner .content-hero-title-row {
+:is(.platform-windows, .desktop-web) .content-hero-inner .content-hero-title-row {
   display: contents;
 }
 
-.platform-windows .content-hero-inner .content-hero-copy {
+:is(.platform-windows, .desktop-web) .content-hero-inner .content-hero-copy {
   flex: 0 0 100%;
 }
 
-.platform-windows .content-hero-inner .content-hero-logo {
+:is(.platform-windows, .desktop-web) .content-hero-inner .content-hero-logo {
   margin: auto;
   object-position: center;
 }
 
-.platform-windows .content-hero-copy h1:not(.sr-only) {
+:is(.platform-windows, .desktop-web) .content-hero-copy h1:not(.sr-only) {
   margin-inline: auto;
   font: 760 clamp(36px, 4.6vw, 68px)/1.05 var(--font-family-display);
   letter-spacing: -0.04em;
   text-shadow: 0 2px 18px rgb(0 0 0 / 45%);
 }
 
-.platform-windows .content-hero-inner .content-rating {
+:is(.platform-windows, .desktop-web) .content-hero-inner .content-rating {
   display: inline-flex;
   padding: 0;
   align-items: baseline;
   gap: 3px;
 }
 
-.platform-windows .content-hero-inner .content-rating::before {
+:is(.platform-windows, .desktop-web) .content-hero-inner .content-rating::before {
   content: "\2605";
   color: #ffd369;
 }
 
-.platform-windows .content-hero-inner .content-rating :is(strong, span) {
+:is(.platform-windows, .desktop-web) .content-hero-inner .content-rating :is(strong, span) {
   font-size: 15px;
   letter-spacing: normal;
 }
 
-.platform-windows .content-hero-inner .content-facts {
+:is(.platform-windows, .desktop-web) .content-hero-inner .content-facts {
   justify-content: center;
   margin: 0;
 }
 
-.platform-windows .content-facts > span {
+:is(.platform-windows, .desktop-web) .content-facts > span {
   background: transparent;
   padding: 0;
   color: var(--on-surface);
@@ -436,57 +476,57 @@ body.platform-windows {
   min-height: 20px;
 }
 
-.platform-windows .content-facts > span + span::before {
+:is(.platform-windows, .desktop-web) .content-facts > span + span::before {
   content: "\00b7";
   margin-right: 7px;
 }
 
-.platform-windows .content-detail-inner {
-  padding: 18px 0 80px;
+:is(.platform-windows, .desktop-web) .content-detail-inner {
+  padding: 18px var(--detail-gutter) 80px;
   gap: 16px;
 }
 
-.platform-windows .content-detail-inner .content-overview {
+:is(.platform-windows, .desktop-web) .content-detail-inner .content-overview {
   width: min(100%, 760px);
   margin: 0 auto;
 }
 
-.platform-windows .content-info-actions {
+:is(.platform-windows, .desktop-web) .content-info-actions {
   order: -1;
   justify-content: center;
   margin: 0 0 18px;
   gap: 10px;
 }
 
-.platform-windows .content-info-action,
-.platform-windows .content-resume-button {
+:is(.platform-windows, .desktop-web) .content-info-action,
+:is(.platform-windows, .desktop-web) .content-resume-button {
   min-height: 44px;
   border-radius: 24px;
   font-size: 15px;
 }
 
-.platform-windows .content-resume-button {
+:is(.platform-windows, .desktop-web) .content-resume-button {
   height: auto;
   min-width: min(100%, 240px);
   padding-block: 8px;
 }
 
-.platform-windows .content-synopsis-heading {
+:is(.platform-windows, .desktop-web) .content-synopsis-heading {
   justify-content: space-between;
 }
 
-.platform-windows .content-synopsis-heading h2 {
+:is(.platform-windows, .desktop-web) .content-synopsis-heading h2 {
   font-weight: 650;
   letter-spacing: -0.025em;
 }
 
-.platform-windows .content-synopsis {
+:is(.platform-windows, .desktop-web) .content-synopsis {
   margin-top: 6px;
   line-height: 1.5;
   color: color-mix(in srgb, var(--on-surface) 80%, transparent);
 }
 
-.platform-windows .season-row .season-select-trigger {
+:is(.platform-windows, .desktop-web) .season-row .season-select-trigger {
   width: fit-content;
   max-width: 100%;
   flex: 0 1 auto;
@@ -500,22 +540,22 @@ body.platform-windows {
   border-radius: 15px;
 }
 
-.platform-windows .season-select-content,
-.platform-windows .content-episode-row {
+:is(.platform-windows, .desktop-web) .season-select-content,
+:is(.platform-windows, .desktop-web) .content-episode-row {
   border-radius: 18px;
 }
 
-.platform-windows .content-episode-list {
+:is(.platform-windows, .desktop-web) .content-episode-list {
   margin-top: 6px;
   gap: 16px;
 }
 
-.platform-windows .episode-media.has-image {
+:is(.platform-windows, .desktop-web) .episode-media.has-image {
   border-radius: 13px;
 }
 
 /* Reuse the real media row, including its watched and download actions. */
-.platform-windows .content-detail-inner[data-single-movie] .content-episodes-section {
+:is(.platform-windows, .desktop-web) .content-detail-inner[data-single-movie] .content-episodes-section {
   order: -1;
   width: min(100%, 440px);
   align-self: center;
@@ -523,13 +563,13 @@ body.platform-windows {
   gap: 12px;
 }
 
-.platform-windows [data-single-movie] .content-episode-list {
+:is(.platform-windows, .desktop-web) [data-single-movie] .content-episode-list {
   order: -1;
   width: 100%;
   margin: 0;
 }
 
-.platform-windows [data-single-movie] .content-episode-row {
+:is(.platform-windows, .desktop-web) [data-single-movie] .content-episode-row {
   border: 0;
   background: transparent;
   gap: 8px;
@@ -538,7 +578,7 @@ body.platform-windows {
   overflow: visible;
 }
 
-.platform-windows [data-single-movie] .episode-play-area {
+:is(.platform-windows, .desktop-web) [data-single-movie] .episode-play-area {
   background: white;
   color: black;
   border-radius: 28px;
@@ -548,47 +588,47 @@ body.platform-windows {
   gap: 6px;
 }
 
-.platform-windows [data-single-movie] .episode-play-area:hover {
+:is(.platform-windows, .desktop-web) [data-single-movie] .episode-play-area:hover {
   background: #e4e4e7;
 }
 
-.platform-windows [data-single-movie] .episode-media:not(.has-image) {
+:is(.platform-windows, .desktop-web) [data-single-movie] .episode-media:not(.has-image) {
   color: inherit;
   flex-basis: 28px;
   height: 28px;
 }
 
-.platform-windows [data-single-movie] .episode-media-placeholder-icon {
+:is(.platform-windows, .desktop-web) [data-single-movie] .episode-media-placeholder-icon {
   width: 24px;
   height: 24px;
 }
 
-.platform-windows [data-single-movie] .episode-copy {
+:is(.platform-windows, .desktop-web) [data-single-movie] .episode-copy {
   flex: 0 1 auto;
 }
 
-.platform-windows [data-single-movie] .episode-copy strong {
+:is(.platform-windows, .desktop-web) [data-single-movie] .episode-copy strong {
   font-size: 17px;
   color: inherit;
 }
 
-.platform-windows [data-single-movie] :is(.content-episode-download, .content-episode-watch-toggle) {
+:is(.platform-windows, .desktop-web) [data-single-movie] :is(.content-episode-download, .content-episode-watch-toggle) {
   padding: 0;
   flex-basis: 46px;
   width: auto;
 }
 
-.platform-windows [data-single-movie] .episode-action-button {
+:is(.platform-windows, .desktop-web) [data-single-movie] .episode-action-button {
   border-radius: 50%;
   width: 46px;
   height: 46px;
 }
 
-.platform-windows [data-single-movie] .episode-action-button:not(:hover, .tv-focus, .watched-active, .completed, .error) {
+:is(.platform-windows, .desktop-web) [data-single-movie] .episode-action-button:not(:hover, .tv-focus, .watched-active, .completed, .error) {
   background: var(--detail-surface-high);
 }
 
-.platform-windows .content-detail-page :is(button, [role="button"]):focus-visible {
+:is(.platform-windows, .desktop-web) .content-detail-page :is(button, [role="button"]):focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }

@@ -1,6 +1,8 @@
+import { PlaybackMenu } from "./PlaybackMenu";
 import React, { useRef, useState, useEffect } from "react";
 import { useFocusable, FocusContext } from "@noriginmedia/norigin-spatial-navigation-react";
-import { LuAudioLines, LuMinus as Minus, LuPlus as Plus, LuCheck as Check } from "react-icons/lu";
+import { LuAudioLines, LuMinus as Minus } from "react-icons/lu";
+import { Plus, Check } from "../BitChordIcons";
 import { FocusableButton } from "../layout/FocusableButton";
 import { settingsStorage } from "../../lib/storage";
 import type { MpvTrack } from "../../lib/player/PlayerEngine";
@@ -61,11 +63,9 @@ export const AudioTrackMenu: React.FC<AudioTrackMenuProps> = ({
     setIsEditingDelay(false);
   };
 
-  const stop = (e: React.MouseEvent) => e.stopPropagation();
-
   return (
     <FocusContext.Provider value={focusKey}>
-      <div ref={menuRef} className="inline-menu left wide" onClick={stop}>
+      <PlaybackMenu ref={menuRef} className="left wide" label="Audio">
         <div
           className="inline-menu-zoom-row"
           style={{
@@ -201,7 +201,7 @@ export const AudioTrackMenu: React.FC<AudioTrackMenuProps> = ({
         >
           Close
         </FocusableButton>
-      </div>
+      </PlaybackMenu>
     </FocusContext.Provider>
   );
 };

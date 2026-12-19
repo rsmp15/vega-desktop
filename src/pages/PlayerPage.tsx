@@ -36,6 +36,7 @@ import {
   syncFromSharedFolder,
 } from "../lib/sync/syncService";
 import { settingsStorage } from "../lib/storage/SettingsStorage";
+import { usePlaybackSurface, toggleBrowserPip } from "../components/player/playbackSurface";
 import { AmbientBackground } from "../components/player/AmbientBackground";
 import { useArtworkPalette } from "../lib/hooks/useArtworkPalette";
 import { ControlsFocusProvider } from "../lib/context/ControlsFocusContext";
@@ -1919,9 +1920,10 @@ const DesktopPlayer: React.FC<any> = ({
     [mpv, toast, useMpvEngine],
   );
 
-  const supportsAmbient = activeEngine === "builtin" || useMpvEngine;
-  const builtinAmbientActive =
-    activeEngine === "builtin" &&
+  const surface = usePlaybackSurface(videoRef, activeEngine);
+  const supportsAmbient = activeEngine === "builtin" || activeEngine === "libmedia" || useMpvEngine;
+  const surfaceAmbientActive =
+    supportsAmbient && !useMpvEngine && surface.current &&
     ambientConfig.enabled &&
     ambientConfig.intensity > 0 &&
     !isPip;
@@ -2041,7 +2043,14 @@ const DesktopPlayer: React.FC<any> = ({
   }, [isWindows]);
 
   const togglePip = useCallback(async () => {
-    if (!isTauriRuntime()) return;
+    if (!isTauriRuntime()) {
+      try {
+        await toggleBrowserPip(surface.current);
+      } catch {
+        toast("Picture-in-Picture is unavailable for this video or browser.");
+      }
+      return;
+    }
     try {
       const win = getCurrentWindow();
       const nextPip = !isPip;
@@ -2100,7 +2109,7 @@ const DesktopPlayer: React.FC<any> = ({
     } catch (e) {
       console.error(e);
     }
-  }, [isPip, isWindows, toggleFullscreen]);
+  }, [isPip, isWindows, toggleFullscreen, surface, toast]);
 
   const toggleCrop = useCallback(() => {
     setIsCropped((prev) => {
@@ -2576,9 +2585,9 @@ const DesktopPlayer: React.FC<any> = ({
       }}
       {...(isPip ? { "data-tauri-drag-region": true } : {})}
     >
-      {builtinAmbientActive && (
+      {surfaceAmbientActive && (
         <AmbientBackground
-          videoRef={videoRef}
+          videoRef={surface}
           cropped={isCropped}
           zoomLevel={zoomLevel}
           paused={mpv.isPaused || streamLoading || Boolean(mpv.isBuffering)}
@@ -2591,7 +2600,7 @@ const DesktopPlayer: React.FC<any> = ({
 
       {!useMpvEngine && (
         <div
-          className={`player-video-wrapper ${builtinAmbientActive ? "ambient-active" : ""}`}
+          className={`player-video-wrapper ${surfaceAmbientActive ? "ambient-active" : ""}`}
           style={{transform:zoomLevel!==100?`scale(${zoomLevel/100})`:undefined}}
         >
           <video

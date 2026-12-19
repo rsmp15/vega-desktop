@@ -1,3 +1,4 @@
+import { GlassDropdownMenu } from "./liquid-glass/glass-dropdown-menu";
 import React, { useState, useRef, useEffect, useId, useCallback } from "react";
 import {
   LuCheck as Check,
@@ -24,7 +25,14 @@ interface CustomSelectProps {
   placeholder?: string;
 }
 
-export const CustomSelect: React.FC<CustomSelectProps> = ({
+export const CustomSelect: React.FC<CustomSelectProps> = props => {
+  if (settingsStorage.isTvModeEnabled()) return <ControllerSelect {...props} />;
+  return <div className={`custom-select-container ${props.className ?? ""}`}>
+    <GlassDropdownMenu {...props} placeholder={props.placeholder ?? "Select..."} />
+  </div>;
+};
+
+const ControllerSelect: React.FC<CustomSelectProps> = ({
   options,
   value,
   onChange,

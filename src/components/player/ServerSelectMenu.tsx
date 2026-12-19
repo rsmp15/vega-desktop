@@ -1,6 +1,7 @@
+import { PlaybackMenu } from "./PlaybackMenu";
 import React, { useEffect } from "react";
 import { useFocusable, FocusContext } from "@noriginmedia/norigin-spatial-navigation-react";
-import { LuCheck as Check } from "react-icons/lu";
+import { Check } from "../BitChordIcons";
 import { FocusableButton } from "../layout/FocusableButton";
 import { settingsStorage } from "../../lib/storage";
 
@@ -33,11 +34,9 @@ export const ServerSelectMenu: React.FC<ServerSelectMenuProps> = ({
     }
   }, [focusSelf, tvMode]);
 
-  const stop = (e: React.MouseEvent) => e.stopPropagation();
-
   return (
     <FocusContext.Provider value={focusKey}>
-      <div ref={menuRef} className="inline-menu right wide server-menu" onClick={stop}>
+      <PlaybackMenu ref={menuRef} className="right wide server-menu" label="Servers">
         {(!streamData || streamData.length === 0) && (
           <div className="inline-menu-item">No alternative servers</div>
         )}
@@ -96,7 +95,7 @@ export const ServerSelectMenu: React.FC<ServerSelectMenuProps> = ({
             </FocusableButton>
           );
         })}
-      </div>
+      </PlaybackMenu>
     </FocusContext.Provider>
   );
 };

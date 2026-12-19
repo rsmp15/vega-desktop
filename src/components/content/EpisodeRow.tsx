@@ -1,3 +1,4 @@
+import { Download, Plus } from "../BitChordIcons";
 import {getDownloadedVideoThumbnail} from '../../lib/downloadThumbnailCache';
 import React, {
   useCallback,
@@ -8,9 +9,6 @@ import React, {
 } from "react";
 import {
   LuCheck as Check,
-  LuDownload as Download,
-  LuEye as Eye,
-  LuEyeOff as EyeOff,
   LuListEnd as Queued,
   LuLoaderCircle as Loader,
   LuPause as Pause,
@@ -77,6 +75,7 @@ const DownloadProgressPie: React.FC<{
 };
 
 interface EpisodeRowProps {
+  episodeLabel?: string;
   index: number;
   title: string;
   description?: string;
@@ -99,7 +98,9 @@ interface EpisodeRowProps {
   ) => void;
   onDeleteDownload?: () => void;
   onShowDetails?: () => void;
-  onToggleWatched?: () => void;
+  inWatchlist?: boolean;
+  reveal?: boolean;
+  onToggleWatchlist?: () => void;
 }
 
 const EpisodeMedia: React.FC<{ image?: string; localFilePath?: string }> = ({ image, localFilePath }) => {
@@ -141,6 +142,7 @@ const EpisodeMedia: React.FC<{ image?: string; localFilePath?: string }> = ({ im
 
 export const EpisodeRow: React.FC<EpisodeRowProps> = ({
   index,
+  episodeLabel,
   title,
   description,
   image,
@@ -157,7 +159,9 @@ export const EpisodeRow: React.FC<EpisodeRowProps> = ({
   onDownload,
   onDeleteDownload: _onDeleteDownload,
   onShowDetails,
-  onToggleWatched,
+  onToggleWatchlist,
+  inWatchlist,
+  reveal,
 }) => {
   const episodeDescription = description?.trim();
   const descriptionRef = useRef<HTMLElement | null>(null);
@@ -292,8 +296,13 @@ export const EpisodeRow: React.FC<EpisodeRowProps> = ({
     return () => observer.disconnect();
   }, [measureDescription]);
 
+  const rowRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (reveal) rowRef.current?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [reveal]);
+
   return (
-    <article className={`content-episode-row ${watched ? "watched" : ""} ${selected ? "selected" : ""}`}>
+    <article ref={rowRef} className={`content-episode-row ${watched ? "watched" : ""} ${selected ? "selected" : ""}`}>
       <FocusableButton
         className="episode-play-area"
         aria-pressed={selecting ? Boolean(selected) : undefined}
@@ -303,6 +312,7 @@ export const EpisodeRow: React.FC<EpisodeRowProps> = ({
         {selecting && <span className="episode-selection-check">{selected ? <Check size={20} /> : <span />}</span>}
         <EpisodeMedia image={image} localFilePath={localFilePath} />
         <span className="episode-copy">
+          {episodeLabel && <span className="episode-label">{episodeLabel}</span>}
           <strong>{title}</strong>
           {episodeDescription && (
             <span className="episode-description">
@@ -330,19 +340,20 @@ export const EpisodeRow: React.FC<EpisodeRowProps> = ({
         </span>
       </FocusableButton>
 
-      {onToggleWatched && (
+      {onToggleWatchlist && (
         <div className="content-episode-watch-toggle">
           <FocusableButton
-            className={`episode-action-button${watched ? " watched-active" : ""}`}
+            className={`episode-action-button${inWatchlist ? " watched-active" : ""}`}
             onClick={(event) => {
               event.stopPropagation();
-              onToggleWatched();
+              onToggleWatchlist();
             }}
-            focusKey={`EPISODE_WATCHED_${index}`}
-            title={watched ? "Mark as unwatched" : "Mark as watched"}
-            aria-label={watched ? `Mark ${title} as unwatched` : `Mark ${title} as watched`}
+            focusKey={`EPISODE_WATCHLIST_${index}`}
+            title={inWatchlist ? "Remove from watchlist" : "Add to watchlist"}
+            aria-pressed={!!inWatchlist}
+            aria-label={inWatchlist ? `Remove ${title} from watchlist` : `Add ${title} to watchlist`}
           >
-            {watched ? <EyeOff size={17} /> : <Eye size={17} />}
+            {inWatchlist ? <Check size={18} /> : <Plus size={18} />}
           </FocusableButton>
         </div>
       )}

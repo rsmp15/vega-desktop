@@ -33,6 +33,27 @@ const usePageVisible = () => {
   return visible;
 };
 
+// Retain only the outgoing artwork during the slide. Play and the dots keep focus.
+function SlideArtwork({ children }: { children: React.ReactElement }) {
+  const last = React.useRef(children);
+  const [outgoing, setOutgoing] = React.useState<React.ReactElement>();
+  React.useLayoutEffect(() => {
+    if (last.current.key !== children.key) {
+      setOutgoing(window.matchMedia("(prefers-reduced-motion: reduce)").matches ? undefined : last.current);
+    }
+    last.current = children;
+  }, [children]);
+  return (
+    <div className="hero-track" aria-hidden="true">
+      {outgoing && <div key={outgoing.key} className="hero-slide departing"
+        onAnimationEnd={event => { if (event.target === event.currentTarget) setOutgoing(undefined); }}>
+        {outgoing}
+      </div>}
+      <div key={children.key} className={outgoing ? "hero-slide arriving" : "hero-slide"}>{children}</div>
+    </div>
+  );
+}
+
 export const Hero: React.FC<HeroProps> = ({ posts }) => {
   const heroRef = React.useRef<HTMLDivElement>(null);
   const {inViewport, scrolling} = useHeroActivity(heroRef);
@@ -43,20 +64,14 @@ export const Hero: React.FC<HeroProps> = ({ posts }) => {
   const [hovered, setHovered] = React.useState(false);
   const [playFocusedState, setPlayFocusedState] = React.useState(false);
   const {
-    post,
-    activeIndex,
+    post: shownPost,
+    selectSlide,
     readyLinks,
   } = useHeroRotation(
     posts,
     provider?.value || "",
     hovered || playFocusedState || !pageVisible || !inViewport || scrolling,
   );
-  const [selectedIndex, setSelectedIndex] = React.useState<number | null>(null);
-  // A dot click shows that hero until the rotation moves on.
-  React.useEffect(() => setSelectedIndex(null), [activeIndex]);
-  const shownPost =
-    selectedIndex !== null && posts[selectedIndex] ? posts[selectedIndex] : post;
-
   const { data: meta, isLoading: metaLoading } = useHeroMetadata(
     shownPost?.link || "",
     provider?.value || "",
@@ -130,6 +145,7 @@ export const Hero: React.FC<HeroProps> = ({ posts }) => {
 
   if (!shownPost || metaLoading) {
     return (
+      <div className="feature-stage">
       <div ref={heroRef} className="hero-container skeleton">
         {shownPost ? (
           <div
@@ -147,6 +163,7 @@ export const Hero: React.FC<HeroProps> = ({ posts }) => {
           <Skeleton className="hero-skeleton-button" />
         </div>
       </div>
+      </div>
     );
   }
 
@@ -155,18 +172,22 @@ export const Hero: React.FC<HeroProps> = ({ posts }) => {
   // Use logo if available, otherwise just text
   const logoUrl = meta?.logo;
   const displayTitle = meta?.name || meta?.title || shownPost.title;
+  const previews = posts.filter(item => item.image && item.link !== shownPost.link).slice(0, 2);
   const description = meta?.description || meta?.plot || meta?.synopsis || "";
 
   return (
+    <div className="feature-stage">
     <div
       ref={heroRef}
       className="hero-container"
-      onMouseEnter={() => setHovered(true)}
+      role="region" aria-roledescription="carousel" aria-label="Featured titles"
       onMouseLeave={() => setHovered(false)}
     >
+      <SlideArtwork>
+      <React.Fragment key={shownPost.link}>
       <div
         key={bgImage}
-        className={`hero-background hero-fade ${posterLike ? "poster-like" : ""}`}
+        className={`hero-background ${posterLike ? "poster-like" : ""}`}
         style={{ backgroundImage: posterLike ? undefined : `url(${bgImage})` }}
       >
         {posterLike && artworkSize?.image && <BlurredBackdrop image={artworkSize.image}
@@ -178,13 +199,15 @@ export const Hero: React.FC<HeroProps> = ({ posts }) => {
           key={`poster-${bgImage}`}
           src={bgImage}
           alt=""
-          className="hero-poster hero-fade"
+          className="hero-poster"
           decoding="async"
         />
       )}
 
+      </React.Fragment>
+      </SlideArtwork>
       <div className="hero-content">
-        <div key={shownPost.link} className="hero-fade">
+        <div key={shownPost.link} className="hero-slide-copy">
           {logoUrl ? (
             <img src={logoUrl} alt={displayTitle} className="hero-logo" />
           ) : (
@@ -198,6 +221,8 @@ export const Hero: React.FC<HeroProps> = ({ posts }) => {
 
         <div className="hero-actions">
           <button
+            onMouseEnter={() => setHovered(true)}
+            onMouseLeave={() => setHovered(false)}
             ref={playRef}
             className={`btn-play ${playFocused ? "tv-focus" : ""}`}
             style={heroButtonStyle}
@@ -217,13 +242,24 @@ export const Hero: React.FC<HeroProps> = ({ posts }) => {
                   type="button"
                   className={`hero-dot ${item.link === shownPost.link ? "active" : ""}`}
                   aria-label={`Show ${item.title}`}
-                  onClick={() => setSelectedIndex(index)}
+                  aria-current={item.link === shownPost.link ? "true" : undefined}
+                  onClick={() => selectSlide(index)}
                 />
               ) : null,
             )}
           </div>
         )}
       </div>
+    </div>
+    {!tvMode && previews.length === 2 && previews.map(item => (
+      <button className="feature-preview" key={item.link} onClick={() => {
+        const params = new URLSearchParams({ provider: provider?.value || "", poster: item.image });
+        navigate("/content/" + encodeURIComponent(item.link) + "?" + params);
+      }}>
+        <img loading="lazy" src={item.image} alt="" />
+        <span>{item.title}</span>
+      </button>
+    ))}
     </div>
   );
 };

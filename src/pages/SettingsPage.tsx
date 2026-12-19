@@ -101,6 +101,7 @@ export const SettingsPage: React.FC = () => {
   }, []);
 
   const [appVersion, setAppVersion] = React.useState("Loading...");
+  const [transparent, setTransparent] = React.useState(() => document.documentElement.dataset.transparency !== "off");
   const [infoPageDynamicTheme, setInfoPageDynamicTheme] = React.useState(() =>
     settingsStorage.isInfoPageDynamicThemeEnabled(),
   );
@@ -408,7 +409,7 @@ export const SettingsPage: React.FC = () => {
       ) {
         return;
       }
-      if (document.querySelector('[role="dialog"], .custom-select-list')) {
+      if (document.querySelector('[role="dialog"], .custom-select-list, .glass-options')) {
         return;
       }
       event.preventDefault();
@@ -640,7 +641,7 @@ export const SettingsPage: React.FC = () => {
   }
 
   return (
-    <div className="settings-page">
+    <div className="settings-page settings-overview">
       <header className="page-header">
         <div className="page-header-copy">
           <h1 className="page-title">Settings</h1>
@@ -714,6 +715,19 @@ export const SettingsPage: React.FC = () => {
 
             <div className="settings-row">
               <div className="settings-info">
+                <h3 className="label-lg">Transparency</h3>
+                <p className="body-md text-muted">Use frosted panels and soft background lighting.</p>
+              </div>
+              <Switch checked={transparent} aria-label="Transparency" onCheckedChange={enabled => {
+                const mode = enabled ? "on" : "off";
+                localStorage.setItem("vegaTransparency", mode);
+                document.documentElement.dataset.transparency = mode;
+                setTransparent(enabled);
+              }} />
+            </div>
+            <div className="settings-divider" />
+            <div className="settings-row">
+              <div className="settings-info">
                 <h3 className="label-lg">Dynamic Info Page Theme</h3>
                 <p className="body-md text-muted">
                   Derive the info page colors from the title artwork
@@ -781,6 +795,9 @@ export const SettingsPage: React.FC = () => {
               <FocusableButton
                 key={space.id}
                 className="settings-subspace-card"
+                data-section={space.id}
+                title={space.description}
+                aria-description={space.description}
                 onClick={() => navigate(`/settings/${space.id}`)}
               >
                 <span className="settings-subspace-icon" aria-hidden="true">
@@ -814,7 +831,7 @@ export const SettingsPage: React.FC = () => {
           <h2>
             <Info size={20} /> About
           </h2>
-          <div className="settings-card">
+          <div className="settings-card settings-about">
             <div className="settings-row">
               <div className="settings-info">
                 <h3 className="label-lg">{isTauri ? "Vega Desktop" : "Vega"}</h3>

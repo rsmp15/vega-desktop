@@ -1,0 +1,190 @@
+:root {
+  --control-panel: #262628;
+  --control-fill: #363638;
+  --control-line: #ffffff20;
+  --control-shadow: none;
+}
+:root[data-transparency="on"] {
+  --control-panel: linear-gradient(145deg,#ffffff0c,transparent 60%),#18191bd9;
+  --control-fill: linear-gradient(160deg,#ffffff11,transparent),#ffffff0a;
+  --control-shadow: inset 0 1px #ffffff17,0 8px 24px #0002;
+}
+.glass-trigger,.glass-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  min-height: 38px;
+  padding: 8px 14px;
+  color: #fafafa;
+  font-size: 14px;
+  cursor: pointer;
+}
+.glass-trigger {
+  width: 100%;
+  background: var(--control-fill);
+  border: 1px solid var(--control-line);
+  border-radius: 24px;
+  box-shadow: var(--control-shadow);
+}
+.glass-trigger > span:first-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.glass-trigger[data-state=open] svg { rotate: 180deg; }
+.glass-trigger:disabled { opacity: .55; }
+.picker-filters > div { display: flex; gap: 5px; align-items: center; }
+.picker-filters .glass-trigger { color: #55b4ff; padding: 0; background: none; border: none; box-shadow: none; width: auto; gap: 3px; }
+.glass-options,.plugin-popover[data-slot],.settings-page .settings-search-dropdown {
+  border-radius: 20px;
+  padding: 6px;
+  border: 1px solid var(--control-line);
+  color: white;
+  background: var(--control-panel);
+  box-shadow: var(--control-shadow);
+  backdrop-filter: blur(32px) saturate(145%);
+}
+.glass-options {
+  z-index: 10000;
+  min-width: max(148px,var(--radix-select-trigger-width));
+  max-width: min(460px,90vw);
+  max-height: min(350px,var(--radix-select-content-available-height));
+  transform-origin: var(--radix-select-content-transform-origin);
+}
+.glass-option { border-radius: 14px; outline: none; }
+.glass-option[data-highlighted], .glass-trigger:hover { background-color: #ffffff17; }
+.glass-option[data-state=checked] { color: #9cd4ff; }
+.glass-trigger:focus-visible,.glass-switch:focus-within [data-slot=switch-control],
+.glass-range:focus-within [data-slot=slider-thumb] { outline: 2px solid #8fcaff; outline-offset: 3px; }
+body .glass-scrim { background: #04050773; backdrop-filter: blur(9px); }
+body :is(.glass-pane,.search-subtitles-modal,.episode-details-dialog) {
+  background: var(--control-panel);
+  border: 1px solid var(--control-line);
+  border-radius: 26px;
+  box-shadow: var(--control-shadow);
+  backdrop-filter: blur(30px);
+}
+.glass-pane :is(.dialog-primary-button,.dialog-text-button,input:not([type=checkbox],[type=radio])) {
+  border-radius: 24px;
+  min-height: 40px;
+  padding-inline: 16px;
+}
+body .glass-pane .extensions-dialog-close { border-radius: 50%; }
+body .glass-range { min-width: 90px; max-width: 340px; }
+body .glass-range [data-slot=slider-track] { height: 10px; }
+body .glass-range [data-slot=slider-fill] { background: linear-gradient(90deg,#a3cef8,#ecf7ff); }
+body .glass-switch [data-slot=switch-control] { display: block; box-sizing: border-box; }
+body .glass-switch[data-selected] [data-slot=switch-control] { background: #2ca76b; }
+body .glass-switch [data-slot=switch-thumb] { transition: translate .22s, scale .18s; }
+body .glass-switch:active [data-slot=switch-thumb] { scale: 1.12; }
+
+:is(.desktop-web,.platform-windows) .settings-page {
+  max-width: 1000px;
+  padding-top: 32px;
+  padding-bottom: 88px;
+}
+.settings-page .settings-content { gap: 34px; }
+.settings-page .settings-group { gap: 14px; min-width: 0; }
+.settings-page .settings-group > h2 { font: 600 19px/1.25 var(--font-family-display); letter-spacing: -.02em; gap: 11px; }
+.settings-page .settings-group > h2 svg { color: #cfdeea; }
+.settings-page :is(.settings-card,.settings-subspace-card) {
+  background: var(--control-fill);
+  border: 1px solid var(--control-line);
+  border-radius: 23px;
+  box-shadow: var(--control-shadow);
+}
+.settings-page .settings-row { padding: 17px 21px; min-height: 74px; }
+.settings-page .settings-divider { background: #ffffff14; margin-inline: 21px; }
+.settings-page .settings-info h3 { font-size: 15px; font-weight: 550; }
+.settings-page .settings-info p { font-size: 13px; line-height: 1.45; color: #c2c4c8; }
+.settings-page .settings-search-input {
+  border-radius: 26px !important;
+  min-height: 46px !important;
+  background: var(--control-fill);
+  border-color: var(--control-line);
+  box-shadow: var(--control-shadow);
+}
+.settings-page :is(.settings-subspace-tab,.theme-toggle-btn,.theme-toggle-group,.quality-option,.number-stepper,.slider-value,.github-star-btn,.settings-back-btn) { border-radius: 32px; }
+.settings-page .settings-subspace-tab.active { color: #151516; background: #f5f5f6; }
+.settings-page .settings-subspace-card:hover { background-color: #ffffff16; }
+.settings-page .settings-row:has(.glass-trigger) { flex-wrap: wrap; }
+@media(max-width:760px) {
+  .settings-page .settings-row { padding: 14px; gap: 12px; }
+  .settings-page .settings-info p { font-size: 12px; }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .glass-options[data-state=open],.plugin-popover[data-entering],.glass-pane[data-state=open] { animation: unfold .23s ease-out; }
+  .glass-options[data-state=closed],.plugin-popover[data-exiting],.glass-pane[data-state=closed] { animation: fold .14s ease-in; }
+  @keyframes unfold { from { opacity: 0; scale: .89; } 75% { scale: 1.012; } to { opacity: 1; scale: 1; } }
+  @keyframes fold { to { opacity: 0; scale: .91; } }
+}
+
+[data-transparency="off"] body :is(.glass-options,.glass-pane,.glass-scrim,.plugin-popover,.settings-search-dropdown,.search-subtitles-modal,.episode-details-dialog) {
+  backdrop-filter: none;
+}
+
+/* Settings overview */
+:is(.desktop-web,.platform-windows) .settings-page.settings-overview {
+  max-width: 816px;
+  padding-block: 22px 40px;
+}
+.settings-overview .settings-content { gap: 24px; }
+.settings-overview .settings-group { gap: 10px; }
+.settings-overview .settings-group > h2 { font-size: 17px; gap: 8px; }
+.settings-overview .settings-card { border-radius: 18px; }
+.settings-overview .settings-row { padding: 12px 16px; min-height: 60px; }
+.settings-overview .settings-divider { margin-inline: 16px; }
+.settings-overview .settings-subspace-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 9px;
+}
+.settings-overview .settings-subspace-card {
+  min-width: 0;
+  min-height: 60px;
+  padding: 10px 12px;
+  gap: 11px;
+  border-radius: 16px;
+  --section-tint: #a6d2ff;
+}
+.settings-overview .settings-subspace-card:last-child:nth-child(odd) { grid-column: auto; }
+.settings-subspace-card[data-section="subtitles"] { --section-tint: #cfbaff; }
+.settings-subspace-card[data-section="content"] { --section-tint: #99e5c9; }
+.settings-subspace-card[data-section="data"] { --section-tint: #f4c693; }
+.settings-overview .settings-subspace-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  color: var(--section-tint);
+  background: color-mix(in srgb, currentColor 11%, transparent);
+  border-color: color-mix(in srgb, currentColor 15%, transparent);
+}
+.settings-overview .settings-subspace-card:is(:hover,:focus-visible) {
+  border-color: color-mix(in srgb, var(--section-tint) 45%, transparent);
+}
+.settings-overview .settings-subspace-title-row { display: grid; gap: 1px; }
+.settings-overview .settings-subspace-meta {
+  white-space: normal;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 12px;
+  font-weight: 400;
+  color: #bdc2cb;
+}
+.settings-overview .settings-subspace-meta.is-active { color: #89e7bc; }
+.settings-overview .settings-subspace-desc { display: none; }
+@media (min-width: 760px) {
+  .settings-overview .settings-about {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .settings-overview .settings-about .settings-row { flex: 1 1 auto; }
+  .settings-overview .settings-about .settings-divider { display: none; }
+  .settings-overview .github-star-row { min-height: 0; margin-left: auto; }
+}
+.settings-overview .settings-row:has(> :is(.custom-select-container,.theme-toggle-btn)) {
+  flex-wrap: wrap;
+  row-gap: 10px;
+}
+.settings-overview .settings-row:has(> :is(.custom-select-container,.theme-toggle-btn)) > .settings-info {
+  flex: 1 1 245px;
+}
+.settings-overview .settings-row > .theme-toggle-btn { white-space: nowrap; }

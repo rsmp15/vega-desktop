@@ -1,4 +1,4 @@
-import * as Dialog from "@radix-ui/react-dialog";
+import * as Dialog from "./liquid-glass/glass-dialog";
 import { LuTriangleAlert } from "react-icons/lu";
 import { useTorrentConsentStore } from "../lib/zustand/torrentConsentStore";
 import { useDialogFocusBoundary } from "../lib/hooks/useDialogFocusBoundary";

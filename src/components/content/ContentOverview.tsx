@@ -1,3 +1,4 @@
+import { Search } from "../BitChordIcons";
 import React, { useEffect, useState } from "react";
 import {
   LuBookmarkCheck as BookmarkCheck,
@@ -5,7 +6,7 @@ import {
   LuBookOpen as BookOpen,
   LuClapperboard as Clapperboard,
   LuGlobe as Globe,
-  LuSearch as Search,
+
 } from "react-icons/lu";
 import { FocusableButton } from "../layout/FocusableButton";
 

@@ -170,6 +170,7 @@ export const ContentHero: React.FC<ContentHeroProps> = ({
             ))}
           </div>
         )}
+        {overview}
       </div>
     </section>
   );

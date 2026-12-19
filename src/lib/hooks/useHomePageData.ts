@@ -60,7 +60,7 @@ export const useHomePageData = ({
 };
 
 export const HERO_COUNT = 4;
-const HERO_ROTATE_MS = 8000;
+const HERO_ROTATE_MS = 4000;
 // Longest wait for an idle moment before the other heroes load.
 const HERO_IDLE_TIMEOUT_MS = 3000;
 // Prefetched hero details stay fresh this long, so rotating back does not refetch.
@@ -303,7 +303,7 @@ export const useHeroRotation = (
     if (paused || readyLinks.length < 2) {
       return;
     }
-    const timer = setInterval(() => {
+    const timer = setTimeout(() => {
       setIndex(current => {
         for (let step = 1; step <= posts.length; step++) {
           const next = (current + step) % posts.length;
@@ -314,13 +314,14 @@ export const useHeroRotation = (
         return current;
       });
     }, HERO_ROTATE_MS);
-    return () => clearInterval(timer);
-  }, [paused, posts, readyLinks]);
+    return () => clearTimeout(timer);
+  }, [paused, index, linksKey, readyLinks]);
 
   const activeIndex = index < posts.length ? index : 0;
   return {
     post: posts[activeIndex] as Post | undefined,
     activeIndex,
+    selectSlide: setIndex,
     readyLinks,
   };
 };

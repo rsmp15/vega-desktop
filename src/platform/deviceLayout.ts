@@ -23,3 +23,7 @@ export function usesResponsiveLayout(): boolean {
   return !import.meta.env.VITE_TV_HOST &&
     (!isTauriRuntime() || (isAndroidRuntime() && !isTelevisionDevice()));
 }
+
+export function isWebBrowser(): boolean {
+  return !isTauriRuntime() && !isTelevisionDevice();
+}

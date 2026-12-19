@@ -1,24 +1,36 @@
-<!doctype html><html><head><meta charset="utf-8"></head><body><div id="root"></div>
+<!doctype html><html data-transparency="on"><head><meta charset="utf-8"></head><body class="desktop-web"><div id="root"></div>
 <script type="module">
 import React from 'react';
 import {createRoot} from 'react-dom/client';
 import {init} from '@noriginmedia/norigin-spatial-navigation-core';
+import {toggleBrowserPip, usePlaybackSurface} from '../../src/components/player/playbackSurface.ts';
 import {PlayerControls} from '../../src/pages/PlayerControls.tsx';
 import {useExitPresence} from '../../src/lib/hooks/useExitPresence.ts';
 import '../../src/styles/index.css';
 import '../../src/pages/PlayerPage.css';
+import '../../src/styles/glass.css';
+import '../../src/styles/ambient.css';
+import '../../src/styles/controls.css';
 localStorage.setItem('tvModeEnabled','false');init();
 const noop=()=>{};
 function Fixture(){
  const [visible,setVisible]=React.useState(true),[open,setOpen]=React.useState(false);
+ const [ambient,setAmbient]=React.useState(false);
+ const [speed,setSpeed]=React.useState(1);
+ const anchor=React.useRef(null);
+ const surface=usePlaybackSurface(anchor,'libmedia');
  const present=useExitPresence(open,300);
  window.playerMotion={setVisible,setOpen};
  return React.createElement('div',{className:'player-page'},
+  React.createElement('div',{className:'player-video-wrapper'},
+    React.createElement('div',{className:'libmedia-surface'},React.createElement('canvas')),
+    React.createElement('video',{ref:anchor,hidden:true})),
   React.createElement(PlayerControls,{visible,isPaused:true,isBuffering:false,currentTime:100,duration:3600,
    primaryTitle:'Player animation test',showNextEpisode:false,isFullscreen:false,isPip:false,isCropped:false,
-   audioTracks:[],subtitleTracks:[],playbackRate:1,onSeek:noop,onBack:noop,onTogglePause:noop,
+   audioTracks:[],subtitleTracks:[],playbackRate:speed,ambientEnabled:ambient,onToggleAmbient:()=>setAmbient(v=>!v),
+   onToggleShortcuts:noop,onCopyLink:noop,onSeek:noop,onBack:noop,onTogglePause:noop,
    onToggleFullscreen:noop,onClickBackground:noop,onSelectAudioTrack:noop,onSelectSubtitleTrack:noop,
-   onSelectVideoTrack:noop,onPlaybackRateChange:noop,onTogglePip:noop,onToggleCrop:noop}),
+   onSelectVideoTrack:noop,onPlaybackRateChange:setSpeed,onTogglePip:()=>toggleBrowserPip(surface.current),onToggleCrop:noop}),
   React.createElement('div',{className:`player-episode-sidebar-backdrop ${open?'visible':present?'exiting':''}`}),
   React.createElement('aside',{className:`player-episode-sidebar ${open?'open':present?'exiting':''}`},'Episodes'));
 }

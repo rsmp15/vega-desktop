@@ -1,15 +1,14 @@
+import { FocusScope } from "react-aria/FocusScope";
+import { Button } from "@heroui/react/button";
+import { Search, Download, Check, Copy, X } from "./BitChordIcons";
 import React, { useState, useEffect, useMemo } from "react";
 import {
-  LuX as X,
-  LuServer as Server,
-  LuDownload as Download,
+  LuVideo as Video,
   LuCircleAlert as AlertCircle,
-  LuCopy as Copy,
-  LuCheck as Check,
   LuTrash2 as Trash2,
   LuCaptions as Subtitles,
   LuLoaderCircle as Loader,
-  LuSearch as Search,
+
 } from "react-icons/lu";
 import { Stream } from "../lib/providers/types";
 import { FocusableButton } from "./layout/FocusableButton";
@@ -20,6 +19,13 @@ import {
 } from "@noriginmedia/norigin-spatial-navigation-react";
 import { settingsStorage } from "../lib/storage";
 import "./DownloadServerDialog.css";
+
+function sourceLabel(server: string | undefined, title: string, quality?: string) {
+  const prefix = title + " - ";
+  const label = server?.startsWith(prefix) ? server.slice(prefix.length) : server;
+  const resolution = quality?.toLowerCase().replace(/^(\d+)$/, "$1p");
+  return label?.split(" - ").filter(part => part.toLowerCase() !== resolution).join(" · ") || "Video source";
+}
 
 export interface DownloadedSubtitleItem {
   id: string;
@@ -77,6 +83,7 @@ export const DownloadServerDialog: React.FC<DownloadServerDialogProps> = ({
   const [subtitleSearchOpen, setSubtitleSearchOpen] = useState(false);
 
   const tvMode = settingsStorage.isTvModeEnabled();
+  const DialogButton = tvMode ? FocusableButton : Button;
   const {
     ref: focusRef,
     focusKey,
@@ -155,6 +162,7 @@ export const DownloadServerDialog: React.FC<DownloadServerDialogProps> = ({
 
   return (
     <FocusContext.Provider value={focusKey}>
+      <FocusScope contain={!tvMode && !subtitleSearchOpen} autoFocus={!tvMode} restoreFocus={!tvMode}>
       <div className="download-dialog-overlay" onClick={onClose}>
         <div
           className="download-dialog-content"
@@ -165,36 +173,39 @@ export const DownloadServerDialog: React.FC<DownloadServerDialogProps> = ({
           ref={focusRef as any}
         >
           <div className="download-dialog-header">
+            <span className="source-emblem"><Download size={26} /></span>
             <div>
               <h2 id="download-dialog-title" className="headline-sm">
-                Choose a download source
+                Download options
               </h2>
               <p className="text-muted body-sm mt-xs">{episodeTitle}</p>
             </div>
-            <FocusableButton
+            <DialogButton
               className="icon-btn"
               onClick={onClose}
               aria-label="Close download options"
             >
               <X size={24} />
-            </FocusableButton>
+            </DialogButton>
           </div>
 
           {showSubtitlesTab && (
             <div className="download-dialog-tabs-wrapper">
               <div className="download-dialog-tabs">
-                <FocusableButton
+                <DialogButton
                   className={`download-dialog-tab ${activeTab === "video" ? "active" : ""}`}
+                  aria-pressed={activeTab === "video"}
                   onClick={() => setActiveTab("video")}
                 >
-                  Video
-                </FocusableButton>
-                <FocusableButton
+                  <Video size={17} /> Video
+                </DialogButton>
+                <DialogButton
                   className={`download-dialog-tab ${activeTab === "subtitles" ? "active" : ""}`}
+                  aria-pressed={activeTab === "subtitles"}
                   onClick={() => setActiveTab("subtitles")}
                 >
-                  Subtitles ({downloadedSubtitles.length + streamSubtitles.length})
-                </FocusableButton>
+                  <Subtitles size={17} /> Subtitles <span>{downloadedSubtitles.length + streamSubtitles.length}</span>
+                </DialogButton>
               </div>
             </div>
           )}
@@ -247,21 +258,19 @@ export const DownloadServerDialog: React.FC<DownloadServerDialogProps> = ({
                           onClose();
                         }}
                       >
-                        <div className="stream-icon">
-                          <Server size={20} />
+                        <div className="stream-icon source-resolution">
+                          {stream.quality ? stream.quality.replace(/^(\d+)$/i, "$1p") : <Video size={22} />}
                         </div>
                         <div className="stream-details">
                           <h4
                             className="label-lg"
                             title={stream.server || "Unknown Server"}
                           >
-                            {stream.server || "Unknown Server"}
+                            {sourceLabel(stream.server, episodeTitle, stream.quality)}
                           </h4>
                           <div className="stream-badges">
                             <span className="quality-badge">
-                              {stream.quality
-                                ? `${stream.quality}`
-                                : stream.type.toUpperCase()}
+                              {stream.type?.toUpperCase() || "Video"}
                             </span>
                             {(() => {
                               const rawTags: string[] = Array.isArray(stream.tags)
@@ -450,6 +459,7 @@ export const DownloadServerDialog: React.FC<DownloadServerDialogProps> = ({
           </div>
         </div>
       </div>
+      </FocusScope>
       {subtitleSearchOpen && onSelectSubtitle && (
         <SearchSubtitlesModal
           initialSearchQuery={subtitleSearchContext?.query || episodeTitle}

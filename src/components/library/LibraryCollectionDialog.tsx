@@ -5,7 +5,7 @@ import {
   doesFocusableExist,
   setFocus,
 } from "@noriginmedia/norigin-spatial-navigation-core";
-import * as Dialog from "@radix-ui/react-dialog";
+import * as Dialog from "../liquid-glass/glass-dialog";
 import {
   LuArrowLeft as ArrowLeft,
   LuCheck as Check,
