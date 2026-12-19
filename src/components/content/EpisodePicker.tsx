@@ -50,12 +50,12 @@ export function EpisodePicker({episodes, progress, result, links, onStart, onCan
   return <dialog ref={dialog} aria-labelledby="picker-title" className="episode-picker"
     onCancel={event => {event.preventDefault(); if (progress) onCancel(); else onClose();}}
     onClick={event => {if (!progress && event.target === dialog.current) onClose();}}>
-    <div>
+    <div className="episode-picker-body">
       <header><h2 id="picker-title">Select episodes</h2>
         <button disabled={!!progress} aria-label="Close" onClick={onClose}>×</button>
       </header>
       <div className="picker-filters">
-        <div>Quality <GlassDropdownMenu label="Quality" disabled={!!progress} value={quality} onChange={setQuality}
+        <div>Quality <GlassDropdownMenu label="Quality" align="start" disabled={!!progress} value={quality} onChange={setQuality}
           options={["Auto","2160","1080","720","480","360"].map(q => ({value:q,label:q === "Auto" ? q : q+"p"}))} /></div>
         <div>Language <GlassDropdownMenu label="Language" disabled={!!progress} value={language} onChange={setLanguage}
           options={["Auto", ...Object.keys(languages)].map(lang => ({value:lang,label:lang}))} /></div>

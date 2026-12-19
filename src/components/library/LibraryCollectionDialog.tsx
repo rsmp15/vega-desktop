@@ -43,6 +43,7 @@ interface LibraryCollectionDialogProps {
   onSaved?: (collection: LibraryCollection) => void;
   /** Focus key to return to when the dialog closes (TV navigation). */
   restoreFocusKey?: string;
+  createForItem?: boolean;
 }
 
 type Step = "pick" | "edit";
@@ -65,6 +66,7 @@ export const LibraryCollectionDialog: React.FC<LibraryCollectionDialogProps> = (
   collection,
   onSaved,
   restoreFocusKey,
+  createForItem = false,
 }) => {
   const watchList = useWatchListStore((state) => state.watchList);
   const localTitles = useLocalContentStore(state => state.titles);
@@ -99,7 +101,7 @@ export const LibraryCollectionDialog: React.FC<LibraryCollectionDialogProps> = (
   const collectionId = collection?.id;
   useEffect(() => {
     if (!open) return;
-    setStep(item ? "pick" : "edit");
+    setStep(item && !createForItem ? "pick" : "edit");
     setName(collection?.name || "");
     setIcon(collection?.icon || "popcorn");
     setColor(collection?.color);
@@ -109,14 +111,14 @@ export const LibraryCollectionDialog: React.FC<LibraryCollectionDialogProps> = (
         : "icons",
     );
     setConfirmDelete(false);
-  }, [open, itemLink, collectionId]);
+  }, [open, itemLink, collectionId, createForItem]);
 
   // With no categories, the picker starts on "New category".
   const firstPickKey = collections.length > 0 ? FIRST_PICK_KEY : NEW_PICK_KEY;
   const { ref, DialogFocusProvider } = useDialogFocusBoundary({
     isOpen: open,
     focusKey: "LIB_DLG",
-    preferredChildFocusKey: item ? firstPickKey : NAME_KEY,
+    preferredChildFocusKey: item && !createForItem ? firstPickKey : NAME_KEY,
     restoreFocusKey,
   });
 

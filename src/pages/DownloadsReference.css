@@ -1,0 +1,208 @@
+/* Windows reference layouts. The shared Downloads controls remain available on other hosts. */
+.platform-windows .layout-main:has(> .layout-downloads-reference) { padding-top: 32px; }
+.platform-windows .layout-content.layout-downloads-reference {
+  padding: 0;
+  border-radius: 12px 0 0 0;
+  color: #dededf;
+}
+[data-transparency="on"] .platform-windows .layout-root .layout-downloads-reference {
+  background: rgb(24 24 26 / 68%);
+  backdrop-filter: blur(20px);
+  box-shadow: none;
+}
+[data-transparency="off"] .platform-windows .layout-root .layout-downloads-reference { background: #1c1c1d; }
+.downloads-reference, .downloads-reference-detail {
+  --downloads-inset: clamp(18px, 3.1vw, 42px);
+  --downloads-muted: #a5a5a9;
+  --downloads-accent: #3099ff;
+  min-height: 100%;
+  color: #dededf;
+}
+.platform-windows .layout-downloads-reference .downloads-page.downloads-reference { padding: 0 0 42px; }
+.downloads-reference-bar {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) 42px;
+  align-items: center;
+  min-height: 48px;
+  padding-inline: 10px;
+  border-bottom: 1px solid #ffffff14;
+  background: #222225;
+}
+[data-transparency="on"] .downloads-reference-bar {
+  background: rgb(36 36 40 / 65%);
+  backdrop-filter: blur(14px);
+}
+.downloads-reference-bar h1 {
+  grid-column: 2;
+  margin: 0;
+  text-align: center;
+  font-size: 17px;
+  font-weight: 650;
+}
+.downloads-reference-icon {
+  display: inline-grid;
+  width: 36px;
+  height: 34px;
+  place-items: center;
+  border: 0;
+  border-radius: 7px;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+.downloads-reference-icon:hover, .downloads-reference-icon[data-state="open"] { background: #ffffff15; }
+.downloads-reference-icon:focus-visible,
+.platform-windows .layout-downloads-reference .downloads-reference .download-library-poster:focus-visible,
+.platform-windows .layout-downloads-reference .downloads-reference-detail .downloaded-episode-main:focus-visible {
+  outline: 2px solid #3099ff;
+  outline-offset: 3px;
+}
+.downloads-reference-search { padding: 13px var(--downloads-inset) 0; }
+.downloads-reference-search input {
+  width: min(100%, 340px);
+  padding: 7px 12px;
+  border: 1px solid #ffffff29;
+  border-radius: 8px;
+  background: #2b2b2e;
+  color: inherit;
+}
+.platform-windows .layout-downloads-reference .downloads-reference .downloads-content { padding: 38px var(--downloads-inset) 0; }
+.platform-windows .layout-downloads-reference .downloads-reference .empty-view { margin: 46px var(--downloads-inset); }
+.downloads-reference-no-results { color: var(--downloads-muted); }
+.platform-windows .layout-downloads-reference .downloads-reference .download-library-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 138px), 176px));
+  align-items: start;
+  gap: 24px 20px;
+}
+.platform-windows .layout-downloads-reference .downloads-reference .download-library-card {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  box-shadow: none;
+}
+.platform-windows .layout-downloads-reference .downloads-reference .download-library-poster {
+  width: 100%;
+  min-width: 0;
+  aspect-ratio: 2 / 3;
+  height: auto;
+  border: 0;
+  border-radius: 14px;
+}
+.platform-windows .layout-downloads-reference .downloads-reference .download-library-card:has([data-artwork]) .download-library-copy,
+.downloads-reference-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  border: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.platform-windows .layout-downloads-reference .downloads-series-page.downloads-reference-detail {
+  position: relative;
+  padding: 42px var(--downloads-inset) 42px;
+}
+.downloads-reference-hero { display: flex; align-items: center; gap: clamp(16px, 2.7vw, 33px); }
+.downloads-reference-back {
+  position: absolute;
+  top: 4px;
+  left: max(4px, calc(var(--downloads-inset) - 8px));
+  color: var(--downloads-muted);
+}
+.downloads-reference-hero .series-downloads-poster {
+  flex: 0 0 auto;
+  width: clamp(100px, 15vw, 180px);
+  border: 0;
+  border-radius: 13px;
+  box-shadow: 0 15px 42px #0006;
+}
+.downloads-reference-title { min-width: 0; position: relative; }
+.downloads-reference-title h1 {
+  margin: 0 0 8px;
+  font-size: clamp(21px, 2.45vw, 28px);
+  font-weight: 700;
+  letter-spacing: -.015em;
+  overflow-wrap: anywhere;
+}
+.downloads-reference-title p {
+  margin: 0 0 6px;
+  color: var(--downloads-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.downloads-reference-title-actions { display: flex; align-items: center; gap: 4px; margin-top: 14px; color: var(--downloads-accent); }
+.downloads-reference-downloaded { display: grid; width: 34px; height: 34px; place-items: center; }
+.downloads-reference-status { position: absolute; top: 100%; font-size: 12px; color: var(--downloads-muted); }
+.platform-windows .layout-downloads-reference .downloads-reference-detail .series-downloads-layout { display: block; margin-top: clamp(28px, 5vw, 54px); }
+.platform-windows .layout-downloads-reference .downloads-reference-detail .series-episodes-toolbar { align-items: flex-start; gap: 11px; margin-bottom: 18px; }
+.platform-windows .layout-downloads-reference .downloads-reference-detail .series-episodes-toolbar .section-title { font-size: 18px; font-weight: 660; }
+.platform-windows .layout-downloads-reference .downloads-reference-detail .season-selector-custom, .downloads-reference-detail .episode-tools { width: min(100%, 470px); }
+.platform-windows .layout-downloads-reference .downloads-reference-detail .downloaded-episode-row {
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+}
+.platform-windows .layout-downloads-reference .downloads-reference-detail .downloaded-episode-row:hover,
+.platform-windows .layout-downloads-reference .downloads-reference-detail .downloaded-episode-row:focus-within { background: #ffffff0b; }
+.platform-windows .layout-downloads-reference .downloads-reference-detail .downloaded-episode-main { gap: clamp(10px, 2vw, 20px); }
+.platform-windows .layout-downloads-reference .downloads-reference-detail .downloaded-video-thumbnail {
+  width: min(27%, 160px);
+  height: auto;
+  flex: 0 0 min(27%, 160px);
+  aspect-ratio: 16 / 9;
+  border: 1px solid #ffffff25;
+  border-radius: 12px;
+}
+.platform-windows .layout-downloads-reference .downloads-reference-detail .downloaded-episode-copy { min-width: 0; gap: 2px; }
+.platform-windows .layout-downloads-reference .downloads-reference-detail .downloaded-episode-copy strong {
+  color: #dededf;
+  font-size: 16px;
+  line-height: 1.3;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.downloads-reference-episode-label { color: var(--downloads-muted); font-size: 12px; font-weight: 700; text-transform: uppercase; }
+.platform-windows .layout-downloads-reference .downloads-reference-detail .downloaded-episode-copy small { color: var(--downloads-muted); font-size: 13px; }
+.platform-windows .layout-downloads-reference .downloads-reference-detail .downloaded-episode-actions { display: flex; align-items: center; gap: 6px; color: var(--downloads-muted); }
+.downloads-reference-offline { display: inline-grid; place-items: center; width: 26px; opacity: .8; }
+.downloads-reference-menu {
+  z-index: 2000;
+  width: 208px;
+  max-width: calc(100vw - 24px);
+  max-height: var(--radix-dropdown-menu-content-available-height);
+  overflow: auto;
+  border: 1px solid #ffffff0b;
+  border-radius: 9px;
+  background: #29292c;
+  color: #e2e2e2;
+  box-shadow: 0 7px 20px #0006;
+  font-size: 14px;
+}
+[data-transparency="on"] .downloads-reference-menu {
+  background: rgb(43 43 46 / 88%);
+  backdrop-filter: blur(16px);
+}
+.downloads-reference-menu [role="menuitem"] { display: flex; align-items: center; min-height: 34px; padding: 5px 14px; outline: 0; cursor: default; }
+.downloads-reference-menu [role="menuitem"] + [role="menuitem"] { border-top: 1px solid #ffffff13; }
+.downloads-reference-menu [data-highlighted] { background: #ffffff16; }
+.downloads-reference-menu [data-disabled] { opacity: .5; }
+.downloads-reference-properties { width: min(390px, calc(100vw - 32px)); padding: 20px; }
+.downloads-reference-properties dl { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 7px 14px; margin: 14px 0; }
+.downloads-reference-properties dt { opacity: .7; }
+.downloads-reference-properties dd { overflow-wrap: anywhere; margin: 0; }
+.downloads-reference-properties button { padding: 6px 13px; border-radius: 7px; background: #ffffff16; }
+@media (max-width: 650px) {
+  .platform-windows .layout-downloads-reference .downloads-reference .downloads-content { padding-top: 25px; }
+  .platform-windows .layout-downloads-reference .downloads-series-page.downloads-reference-detail { padding-inline: 16px; }
+}

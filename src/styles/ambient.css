@@ -49,14 +49,21 @@ body, input, select, textarea, button { font-family: var(--font-family); font-op
 
 [data-transparency="on"] :is(.platform-windows,.desktop-web) .layout-root {
   background:
-    radial-gradient(ellipse at 0% 78%, #6a412e, transparent 54%),
-    radial-gradient(ellipse at 66% 5%, #454c22, transparent 58%),
-    linear-gradient(115deg,#28211e,#141615 60%,#30333b);
+    radial-gradient(ellipse at 8% 85%, #41444d, transparent 62%),
+    radial-gradient(ellipse at 75% 0%, #353943, transparent 58%),
+    #222328;
 }
-[data-transparency="on"] .layout-root .sidebar {
-  background: linear-gradient(150deg,#ffffff08,#100f0e69);
-  border-right: 1px solid #ffffff24;
-  backdrop-filter: blur(26px);
+[data-transparency="on"] :is(.platform-windows,.desktop-web) .layout-root .sidebar {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+[data-transparency="off"] :is(.platform-windows,.desktop-web) .layout-root {
+  background: #202023;
+}
+[data-transparency="off"] :is(.platform-windows,.desktop-web) .layout-root .layout-content {
+  background: #1c1c1e;
+  box-shadow: none;
 }
 [data-transparency="on"] .sidebar .rail-search {
   background: #15151538;
@@ -69,8 +76,8 @@ body, input, select, textarea, button { font-family: var(--font-family); font-op
   box-shadow: inset 0 1px #ffffff1c;
 }
 [data-transparency="on"] .layout-root .layout-content {
-  background: linear-gradient(155deg,#0a0b0c88,#0a0a0bbf);
-  box-shadow: inset 0 1px #ffffff23;
+  background: rgb(24 24 27 / 70%);
+  box-shadow: none;
 }
 [data-transparency="on"] .cinema.content-detail-page,
 [data-transparency="on"] .cinema.content-detail-page .content-detail-inner { background: transparent; }
@@ -94,8 +101,8 @@ body, input, select, textarea, button { font-family: var(--font-family); font-op
   border: 1px solid #ffffff1a; backdrop-filter: blur(26px); color-scheme: dark;
 }
 .episode-picker::backdrop { background: #0009; }
-.episode-picker > div { padding: 12px 18px 22px; }
-.episode-picker > div::before {
+.episode-picker > .episode-picker-body { padding: 12px 18px 22px; }
+.episode-picker > .episode-picker-body::before {
   content: "";
   display: block;
   width: 36px;

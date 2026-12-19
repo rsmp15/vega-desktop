@@ -9,9 +9,10 @@ interface Props {
   label?: string;
   placeholder?: string;
   disabled?: boolean;
+  align?: "start" | "center" | "end";
 }
 
-export function GlassDropdownMenu({ value, onChange, options, placeholder, label, disabled }: Props) {
+export function GlassDropdownMenu({ value, onChange, options, placeholder, label, disabled, align = "end" }: Props) {
   const [container, setContainer] = useState<HTMLDialogElement | null>(null);
   const attach = useCallback((node: HTMLButtonElement | null) => {
     if (node) setContainer(node.closest("dialog"));
@@ -26,7 +27,8 @@ export function GlassDropdownMenu({ value, onChange, options, placeholder, label
       <Select.Icon><LuChevronDown size={16} /></Select.Icon>
     </Select.Trigger>
     <Select.Portal container={container}>
-      <Select.Content className="glass-options" position="popper" align="end" sideOffset={5} collisionPadding={12}>
+      <Select.Content className="glass-options" position="popper" align={align} sideOffset={5}
+        collisionBoundary={container ?? undefined} collisionPadding={12}>
         <Select.Viewport>
           {options.map((item, i) => <Select.Item className="glass-option" value={String(i)} key={i}>
             <Select.ItemText>{item.label}</Select.ItemText>

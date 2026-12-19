@@ -1,7 +1,7 @@
 import { isWebBrowser } from "../../platform/deviceLayout";
 import React from "react";
 import {isTauriRuntime} from "../../platform/host";
-import { LuMenu as Menu } from "react-icons/lu";
+import { LuMenu as Menu, LuPlug2 as Plug } from "react-icons/lu";
 import { useLocation, useNavigate } from "react-router-dom";
 import { FocusableNavLink } from "./FocusableNavLink";
 import { AnimatedNavIcon, type AnimatedNavIconName } from "./AnimatedNavIcon";
@@ -12,12 +12,14 @@ import {
   FocusContext,
 } from "@noriginmedia/norigin-spatial-navigation-react";
 import { settingsStorage } from "../../lib/storage";
-import { Home, TabSearch, TabLibrary, Download, Extension, Settings, Menu as SidebarMenu } from "../BitChordIcons";
+import { Home, TabSearch, TabLibrary, Download, Settings, Menu as SidebarMenu } from "../BitChordIcons";
 import "./Sidebar.css";
+
+const ExtensionPlug = (props: React.SVGProps<SVGSVGElement>) => <Plug {...props} />;
 
 const desktopIcons = {
   home: Home, search: TabSearch, watchlist: TabLibrary,
-  download: Download, extensions: Extension, settings: Settings,
+  download: Download, extensions: ExtensionPlug, settings: Settings,
 };
 
 type NavigationDestinationConfig = {

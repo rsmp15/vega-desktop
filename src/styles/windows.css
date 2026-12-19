@@ -127,6 +127,43 @@ body:is(.platform-windows, .desktop-web) {
   padding-inline: 16px;
 }
 
+/* Keep the Windows destination panes consistent with Home, without tinting the sidebar or cards. */
+body.platform-windows { --vega-content-pane: #0c0d0f; }
+[data-transparency] .platform-windows .layout-root .layout-content.layout-matched-pane {
+  background: var(--vega-content-pane);
+  backdrop-filter: none;
+  box-shadow: none;
+}
+[data-transparency] .platform-windows .layout-matched-pane > .search-page { background: transparent; }
+[data-transparency] .platform-windows .layout-matched-pane .downloads-reference-bar {
+  background: var(--vega-content-pane);
+  backdrop-filter: none;
+}
+
+/* Tint the shared shell from the visible Home artwork, not a fixed wallpaper.
+   Keep an opaque near-black edge and never mix the sampled color into text. */
+[data-transparency="on"] .platform-windows .layout-root[data-home-ambience] {
+  background:
+    radial-gradient(ellipse at 18% 12%, color-mix(in srgb, var(--vega-hero-accent) 25%, #17191e), transparent 58%),
+    radial-gradient(ellipse at 6% 85%, color-mix(in srgb, var(--vega-hero-accent) 13%, #17191e), transparent 48%),
+    #0c0d0f;
+}
+[data-transparency="on"] .platform-windows .layout-root[data-home-ambience] .layout-content:is(.layout-home-cinema,.layout-matched-pane) {
+  background: linear-gradient(90deg, rgb(12 13 15 / 67%) 0%, rgb(12 13 15 / 88%) 38%, var(--vega-content-pane) 85%);
+}
+[data-transparency="on"] .platform-windows .layout-root[data-home-ambience] .layout-matched-pane .downloads-reference-bar {
+  background: rgb(12 13 15 / 78%);
+  backdrop-filter: blur(12px);
+}
+@media (forced-colors: active) {
+  [data-transparency="on"] .platform-windows .layout-root[data-home-ambience],
+  [data-transparency="on"] .platform-windows .layout-root[data-home-ambience] .layout-content:is(.layout-home-cinema,.layout-matched-pane),
+  [data-transparency="on"] .platform-windows .layout-root[data-home-ambience] .layout-matched-pane .downloads-reference-bar {
+    background: Canvas;
+    backdrop-filter: none;
+  }
+}
+
 /* The rail and the exposed corners of the content pane share one surface. */
 :is(.platform-windows,.desktop-web) .layout-root {
   background: color-mix(in srgb, var(--background) 91%, var(--on-surface));
@@ -185,7 +222,7 @@ body:is(.platform-windows, .desktop-web) {
 :is(.platform-windows,.desktop-web) .sidebar.collapsed :is(.sidebar-logo,.nav-label) { display:none; }
 :is(.platform-windows,.desktop-web) .sidebar.collapsed .sidebar-brand { padding:0; justify-content:center; }
 :is(.platform-windows,.desktop-web) .sidebar.collapsed .nav-item { justify-content:center; padding:0; }
-:is(.platform-windows,.desktop-web) .sidebar .nav-group-utility { border-color:var(--win-hairline); padding-top:10px; }
+:is(.platform-windows,.desktop-web) .sidebar .nav-group-utility { border:0; padding-top:10px; }
 
 :is(.platform-windows, .desktop-web) .nav-item.active::before {
   display: none;

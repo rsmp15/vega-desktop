@@ -9,6 +9,7 @@ import {
 } from "@noriginmedia/norigin-spatial-navigation-react";
 import { settingsStorage } from "../../lib/storage";
 import "./Layout.css";
+import { HomeAmbienceContext } from "./HomeAmbienceContext";
 import {doesFocusableExist, getCurrentFocusKey, setFocus} from '@noriginmedia/norigin-spatial-navigation-core';
 
 const routeFocus = new Map<string, string>();
@@ -16,6 +17,7 @@ const routeFocus = new Map<string, string>();
 export const Layout: React.FC = () => {
   const location = useLocation();
   const contentRef = useRef<HTMLElement>(null);
+  const [homeAmbience, setHomeAmbience] = React.useState<string | null>(null);
   const focusRouteRef = useRef(location.pathname + location.search);
   useLayoutEffect(() => {
     contentRef.current?.scrollTo({top: 0, left: 0, behavior: 'instant'});
@@ -66,11 +68,18 @@ export const Layout: React.FC = () => {
     };
   }, [tvMode, focusSelf, location.pathname, location.search]);
 
+  const windowsDesktop = isWindowsPlatform() && !tvMode;
+  const referenceDownloads = windowsDesktop && (location.pathname === "/downloads" || location.pathname.startsWith("/downloads/series/"));
+  const cinemaHome = isHomePage && !new URLSearchParams(location.search).get("q") && windowsDesktop;
+  const matchedPane = windowsDesktop && (referenceDownloads || ["/search", "/watchlist", "/extensions", "/settings"].includes(location.pathname));
   const needsTopPadding = !isHomePage && !isContentPage;
+  const heroAccent = windowsDesktop && homeAmbience && /^#[0-9a-f]{6}$/i.test(homeAmbience) ? homeAmbience : undefined;
 
   return (
     <FocusContext.Provider value={focusKey}>
-      <div className="layout-root" ref={ref as any}>
+      <HomeAmbienceContext.Provider value={setHomeAmbience}>
+      <div className="layout-root" ref={ref as any} data-home-ambience={heroAccent ? true : undefined}
+        style={heroAccent ? { "--vega-hero-accent": heroAccent } as React.CSSProperties : undefined}>
         <Sidebar />
         <div className="layout-main">
           {isWindowsPlatform() && (
@@ -82,15 +91,16 @@ export const Layout: React.FC = () => {
               onDoubleClick={() => void toggleWindowMaximize().catch(() => {})}
             />
           )}
-          <Topbar />
+          {!referenceDownloads && <Topbar />}
           <main
             ref={contentRef}
-            className={`layout-content ${needsTopPadding ? "layout-content-padded" : ""}`}
+            className={`layout-content ${referenceDownloads ? "layout-downloads-reference" : cinemaHome ? "layout-home-cinema" : needsTopPadding ? "layout-content-padded" : ""}${matchedPane ? " layout-matched-pane" : ""}`}
           >
             <Outlet />
           </main>
         </div>
       </div>
+      </HomeAmbienceContext.Provider>
     </FocusContext.Provider>
   );
 };

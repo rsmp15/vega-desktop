@@ -16,6 +16,34 @@
   min-width: 0;
 }
 
+.download-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+.downloads-reference .download-summary {
+  margin: 15px var(--downloads-inset) 0;
+}
+.download-summary-count {
+  display: inline-flex;
+  align-items: center;
+  min-height: 29px;
+  gap: 6px;
+  padding: 4px 9px;
+  border: 1px solid #ffffff1f;
+  border-radius: 8px;
+  background: #ffffff09;
+  color: var(--on-surface);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.download-summary-count strong { font-variant-numeric: tabular-nums; }
+.download-summary-count.is-complete svg { color: #a6e2ba; }
+.download-summary-count.is-failed svg { color: #ffc0bc; }
+.download-summary-count.is-in-progress svg { color: #b4ceff; }
+
 .downloads-content {
   display: flex;
   flex-direction: column;

@@ -16,6 +16,7 @@ import { isWatched } from "../lib/player/upNext";
 import { resolveHistoryOfflinePlayback } from "../lib/player/offlineContinueWatching";
 import { useDownloadStore } from "../lib/zustand/downloadStore";
 import { FocusableButton } from "../components/layout/FocusableButton";
+import { isWindowsPlatform } from "../components/layout/WindowControls";
 import { PostCardItem, parseAspectRatio } from "../components/home/PostCardItem";
 import { Spinner } from "../components/ui/spinner";
 import "./HomePage.css";
@@ -29,6 +30,7 @@ import {buildPostContentUrl} from '../lib/searchCache';
 export const HomePage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const query = searchParams.get("q") || "";
+  const fullWidthHero = isWindowsPlatform() && !settingsStorage.isTvModeEnabled();
   const navigate = useNavigate();
 
   const provider = useContentStore(state => state.provider);
@@ -279,7 +281,7 @@ export const HomePage: React.FC = () => {
   if (isHomeLoading && homeData.length === 0) {
     return (
       <div className="home-page">
-        <Hero posts={[]} />
+        <Hero posts={[]} fullWidth={fullWidthHero} />
         <ContentSlider title="Loading..." posts={[]} isLoading={true} />
         <ContentSlider title="Loading..." posts={[]} isLoading={true} />
         <ContentSlider title="Loading..." posts={[]} isLoading={true} />
@@ -289,7 +291,7 @@ export const HomePage: React.FC = () => {
 
   return (
     <div className="home-page">
-      {heroPosts.length > 0 && <Hero posts={heroPosts} />}
+      {heroPosts.length > 0 && <Hero posts={heroPosts} fullWidth={fullWidthHero} />}
 
       <div
         className="sliders-section"

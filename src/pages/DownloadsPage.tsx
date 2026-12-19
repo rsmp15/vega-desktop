@@ -1,6 +1,7 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   LuCircleAlert as AlertCircle,
+  LuCircleCheck as CheckCircle,
   LuChevronDown as ChevronDown,
   LuChevronUp as ChevronUp,
   LuClock3 as Clock,
@@ -9,6 +10,7 @@ import {
   LuPause as Pause,
   LuPlay as Play,
   LuRocket as Rocket,
+  LuSearch as Search,
   LuTrash2 as Trash2,
   LuX as X,
 } from "react-icons/lu";
@@ -20,12 +22,15 @@ import { DownloadConnectionsPanel } from "../components/DownloadConnectionsPanel
 import { settingsStorage } from "../lib/storage";
 import {
   type DownloadItem,
+  isVideoDownloadItem,
   useDownloadStore,
 } from "../lib/zustand/downloadStore";
 import { useDownloadConnectionsStore } from "../lib/zustand/downloadConnectionsStore";
 import { getDownloadedVideoThumbnail } from "../lib/downloadThumbnailCache";
 import { syncFromSharedFolder } from "../lib/sync/syncService";
+import { isWindowsPlatform } from "../components/layout/WindowControls";
 import "./DownloadsPage.css";
+import "./DownloadsReference.css";
 
 type CompletedGroup = {
   showName: string;
@@ -33,6 +38,7 @@ type CompletedGroup = {
   type: "movie" | "series";
   items: DownloadItem[];
   totalBytes: number;
+  addedAt: number;
 };
 
 const formatBytes = (bytes: number) => {
@@ -62,9 +68,25 @@ export const DownloadsPage = () => {
   const { downloads, pauseDownload, resumeDownload, cancelDownload, startNow } =
     useDownloadStore();
   const navigate = useNavigate();
+  const compact = isWindowsPlatform() && !settingsStorage.isTvModeEnabled();
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const searchInput = useRef<HTMLInputElement>(null);
+  const searchButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (searchOpen) searchInput.current?.focus(); }, [searchOpen]);
   const connectionDetails = useDownloadConnectionsStore((state) => state.details);
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const allDownloads = Object.values(downloads);
+  const allDownloads = useMemo(() => Object.values(downloads), [downloads]);
+  const counts = useMemo(() => {
+    const result = { completed: 0, failed: 0, inProgress: 0 };
+    for (const item of allDownloads) {
+      if (!isVideoDownloadItem(item)) continue;
+      if (item.status === "completed") result.completed++;
+      else if (item.status === "error") result.failed++;
+      else if (item.status === "queued" || item.status === "downloading" || item.status === "paused") result.inProgress++;
+    }
+    return result;
+  }, [allDownloads]);
   // Show waiting for delete confirmation; removing a whole show is not undoable.
   const [pendingDelete, setPendingDelete] = useState<CompletedGroup | null>(null);
 
@@ -101,9 +123,11 @@ export const DownloadsPage = () => {
           type: item.type || "movie",
           items: [],
           totalBytes: 0,
+          addedAt: 0,
         };
         groups[key].items.push(item);
         groups[key].totalBytes += item.totalBytes || 0;
+        groups[key].addedAt = Math.max(groups[key].addedAt, item.completedAt ?? item.createdAt ?? 0);
       });
     return Object.values(groups);
   }, [allDownloads]);
@@ -134,7 +158,7 @@ export const DownloadsPage = () => {
 
   const openGroup = (group: CompletedGroup) => {
     if (
-      group.type === "movie" &&
+      !compact && group.type === "movie" &&
       group.items.length === 1 &&
       !group.items[0].seasonTitle
     ) {
@@ -144,11 +168,24 @@ export const DownloadsPage = () => {
     navigate(`/downloads/series/${encodeURIComponent(group.showName)}`);
   };
 
+  const query = compact ? search.trim().toLowerCase() : "";
+  const visibleCompleted = compact ? completedGroups.filter(group => group.showName.toLowerCase().includes(query)).sort((a, b) => b.addedAt - a.addedAt) : completedGroups;
+  const visibleActive = query ? activeDownloads.filter(item => [item.showName, getCleanTitle(item)].some(title => title?.toLowerCase().includes(query))) : activeDownloads;
   const isEmpty = activeDownloads.length === 0 && completedGroups.length === 0;
 
   return (
-    <main className="downloads-page">
-      <header className="page-header">
+    <main className={compact ? "downloads-page downloads-reference" : "downloads-page"}>
+      {compact ? <>
+        <header className="downloads-reference-bar">
+          <h1>Recently Added</h1>
+          <button ref={searchButton} className="downloads-reference-icon" type="button" aria-expanded={searchOpen} aria-label={searchOpen ? "Close downloads search" : "Search downloads"} onClick={() => {setSearchOpen(!searchOpen); if (searchOpen) setSearch("");}}>
+            {searchOpen ? <X size={20} /> : <Search size={20} />}
+          </button>
+        </header>
+        {searchOpen && <div className="downloads-reference-search"><input ref={searchInput} type="search" aria-label="Filter downloads" placeholder="Search downloads" value={search} onChange={event => setSearch(event.target.value)} onKeyDown={event => {
+          if (event.key === "Escape") {setSearch(""); setSearchOpen(false); searchButton.current?.focus();}
+        }} /></div>}
+      </> : <header className="page-header">
         <div className="page-header-copy">
           <h1 className="page-title">Downloads</h1>
           <p className="page-subtitle">
@@ -157,7 +194,13 @@ export const DownloadsPage = () => {
               : "Movies and episodes for offline playback"}
           </p>
         </div>
-      </header>
+      </header>}
+
+      <div className="download-summary" role="status" aria-label="Download summary">
+        <span className="download-summary-count is-complete"><CheckCircle size={15} aria-hidden="true" /> Completed <strong>{counts.completed}</strong></span>
+        <span className="download-summary-count is-failed"><AlertCircle size={15} aria-hidden="true" /> Failed <strong>{counts.failed}</strong></span>
+        <span className="download-summary-count is-in-progress" title="Includes downloading, queued, and paused files"><Clock size={15} aria-hidden="true" /> In progress <strong>{counts.inProgress}</strong></span>
+      </div>
 
       {isEmpty ? (
         <section className="empty-view" aria-labelledby="downloads-empty-title">
@@ -171,7 +214,7 @@ export const DownloadsPage = () => {
         </section>
       ) : (
         <div className="downloads-content">
-          {activeDownloads.length > 0 && (
+          {visibleActive.length > 0 && (
             <section
               className="downloads-section"
               aria-labelledby="active-downloads-title"
@@ -181,12 +224,12 @@ export const DownloadsPage = () => {
                   Active downloads
                 </h2>
                 <span className="downloads-count-chip">
-                  {activeDownloads.length}
+                  {visibleActive.length}
                 </span>
               </div>
 
               <div className="active-downloads-list">
-                {activeDownloads.map((item) => {
+                {visibleActive.map((item) => {
                   const progress = item.totalBytes
                     ? Math.min(
                         100,
@@ -363,22 +406,23 @@ export const DownloadsPage = () => {
             </section>
           )}
 
-          {completedGroups.length > 0 && (
+          {query && visibleActive.length === 0 && visibleCompleted.length === 0 && <p className="downloads-reference-no-results" role="status">No matching downloads.</p>}
+          {visibleCompleted.length > 0 && (
             <section
               className="downloads-section"
               aria-labelledby="completed-downloads-title"
             >
-              <div className="downloads-section-heading">
+              <div className={compact ? "downloads-section-heading downloads-reference-visually-hidden" : "downloads-section-heading"}>
                 <h2 id="completed-downloads-title" className="section-title">
                   Downloaded
                 </h2>
                 <span className="downloads-count-chip">
-                  {completedGroups.length}
+                  {visibleCompleted.length}
                 </span>
               </div>
 
               <div className="download-library-grid">
-                {completedGroups.map((group) => (
+                {visibleCompleted.map((group) => (
                   <DownloadedLibraryCard
                     key={group.showName}
                     group={group}
@@ -487,9 +531,11 @@ const DownloadedLibraryCard: React.FC<{
       <div
         ref={cardRef as any}
         className={`download-library-poster ${cardFocused ? "tv-focus" : ""} ${deleteFocused ? "child-focused" : ""}`}
+        data-artwork={displayPoster ? true : undefined}
         style={{ backgroundImage: displayPoster ? `url(${displayPoster})` : undefined }}
         onClick={onOpen}
         onKeyDown={(e) => {
+          if (!tvMode && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); onOpen(); return; }
           if (
             e.key === "Delete" ||
             e.key === "Backspace" ||
