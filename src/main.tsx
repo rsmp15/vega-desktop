@@ -6,6 +6,7 @@ import "./styles/index.css";
 import "./styles/web-responsive.css";
 import {usesResponsiveLayout} from './platform/deviceLayout';
 import App from "./App";
+import "./styles/windows.css";
 import { installVegaLog } from "./lib/logging/vegaLog";
 import {installTvHost} from './platform/tvHost';
 import {initializeUiScale} from './lib/uiScale';

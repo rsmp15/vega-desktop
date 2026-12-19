@@ -1,0 +1,155 @@
+/* The native shell sets platform-windows. Keep browser and TV layouts independent. */
+body.platform-windows {
+  --win-hairline: color-mix(in srgb, var(--on-surface) 13%, transparent);
+  --win-panel: color-mix(in srgb, var(--surface-container-lowest) 78%, transparent);
+}
+
+.platform-windows .sidebar {
+  background: linear-gradient(165deg, color-mix(in srgb, var(--primary) 5%, transparent), transparent 40%),
+    var(--surface-container-lowest);
+  border-right-color: var(--win-hairline);
+}
+
+.platform-windows .nav-group {
+  gap: clamp(2px, 1vh - 4px, 5px);
+}
+
+.platform-windows .nav-item,
+.platform-windows .nav-indicator {
+  border-radius: 14px;
+}
+
+.platform-windows .nav-item.active .nav-indicator {
+  background: color-mix(in srgb, var(--primary) 13%, var(--surface-container-lowest));
+  box-shadow: inset 0 0 0 1px var(--win-hairline);
+}
+
+.platform-windows .nav-item.active .nav-icon {
+  color: var(--primary);
+}
+
+.platform-windows .nav-item.active::before {
+  left: 3px;
+  height: 14px;
+}
+
+.platform-windows .topbar :is(.search-container, .provider-switcher-button) {
+  border-radius: 22px;
+  backdrop-filter: blur(20px);
+}
+
+.platform-windows .topbar :is(.search-container, .provider-switcher-button):not(:hover, :focus-within, .tv-focus) {
+  background: var(--win-panel);
+  border-color: var(--win-hairline);
+}
+
+/* Keep the first shelf in view while leaving room for three lines and the controls. */
+@media (min-width: 960px) {
+  .platform-windows .hero-container {
+    height: clamp(470px, 59vh, 780px);
+  }
+
+  .platform-windows .hero-content {
+    width: min(60%, 720px);
+    padding: 0 calc(var(--spacing-gutter) + 44px) 56px;
+    gap: 14px;
+  }
+
+  .platform-windows .hero-title {
+    font-size: clamp(38px, min(4vw, 7vh), 68px);
+    line-height: 1.05;
+    letter-spacing: -0.045em;
+    margin-bottom: 14px;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .platform-windows .hero-logo {
+    max-height: 115px;
+    max-width: 100%;
+  }
+
+  .platform-windows .hero-description {
+    font-size: 16px;
+    line-height: 1.55;
+    max-width: 52ch;
+    color: color-mix(in srgb, var(--on-surface) 83%, transparent);
+  }
+
+  .platform-windows .hero-dots {
+    margin-top: 10px;
+    gap: 8px;
+  }
+
+  .platform-windows .content-hero-media {
+    max-height: 55vh;
+  }
+
+  .platform-windows .content-hero-inner {
+    margin-top: -76px;
+  }
+
+  .platform-windows .content-hero-inner,
+  .platform-windows .content-detail-inner {
+    padding-inline: clamp(32px, 4vw, 76px);
+  }
+
+  .platform-windows .content-hero-copy h1:not(.sr-only) {
+    font-size: clamp(32px, 3vw, 52px);
+    letter-spacing: -0.035em;
+  }
+}
+
+.platform-windows .hero-vignette {
+  background:
+    linear-gradient(180deg, rgb(0 0 0 / 38%), transparent 24%),
+    linear-gradient(0deg, var(--background), transparent 56%),
+    linear-gradient(90deg, var(--background), color-mix(in srgb, var(--background) 64%, transparent) 32%, transparent 78%);
+}
+
+.platform-windows .hero-actions .btn-play {
+  height: 46px;
+  padding-inline: 28px 34px;
+  border-radius: 24px;
+  font-weight: 650;
+}
+
+.platform-windows .slider-title {
+  font-size: 22px;
+  letter-spacing: -0.025em;
+  font-weight: 700;
+}
+
+.platform-windows .post-card,
+.platform-windows .post-image-container {
+  border-radius: 14px;
+}
+
+.platform-windows .post-card:not(:hover, .tv-focus) .post-image-container {
+  border-color: var(--win-hairline);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .platform-windows .slider-row:not(.is-dragging) .post-card:hover {
+    transform: translateY(-4px);
+  }
+}
+
+.platform-windows .content-hero .content-back-button:not(:hover, :focus-visible, .tv-focus) {
+  background: var(--win-panel);
+}
+
+.platform-windows .content-hero .content-back-button {
+  border-radius: 50%;
+  backdrop-filter: blur(18px);
+  box-shadow: inset 0 0 0 1px var(--win-hairline);
+}
+
+.platform-windows .content-info-action {
+  border-radius: 22px;
+  height: 40px;
+  padding-inline: 16px;
+}
