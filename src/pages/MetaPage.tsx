@@ -984,7 +984,13 @@ export const MetaPage: React.FC = () => {
           }
         />
 
-        <div className="content-detail-inner">
+        <div
+          className="content-detail-inner"
+          data-single-movie={
+            (!localTitle && rowType !== "series" && rows.length === 1 &&
+              !selectingEpisodes && !episodeSearch && !resumeButton) || undefined
+          }
+        >
           {!isPortrait && (
             <ContentOverview
               description={description}

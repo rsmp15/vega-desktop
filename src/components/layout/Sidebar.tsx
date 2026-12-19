@@ -11,7 +11,21 @@ import {
   FocusContext,
 } from "@noriginmedia/norigin-spatial-navigation-react";
 import { settingsStorage } from "../../lib/storage";
+import { HugeiconsIcon } from "@hugeicons/react";
+import {
+  Home01Icon, Search01Icon, LibraryIcon, DownloadCircle01Icon,
+  PuzzleIcon, Settings01Icon, Menu01Icon,
+} from "@hugeicons/core-free-icons";
 import "./Sidebar.css";
+
+const windowsIcons = {
+  home: Home01Icon,
+  search: Search01Icon,
+  watchlist: LibraryIcon,
+  download: DownloadCircle01Icon,
+  extensions: PuzzleIcon,
+  settings: Settings01Icon,
+};
 
 type NavigationDestinationConfig = {
   to: string;
@@ -68,7 +82,11 @@ const NavigationDestination = ({
       <>
         <span className="nav-indicator" aria-hidden="true" />
         <span className="nav-icon" aria-hidden="true">
-          <AnimatedNavIcon name={icon} active={isActive} size={24} />
+          {isWindowsPlatform() ? (
+            <HugeiconsIcon icon={windowsIcons[icon]} size={25} strokeWidth={isActive ? 2.2 : 1.8} />
+          ) : (
+            <AnimatedNavIcon name={icon} active={isActive} size={24} />
+          )}
         </span>
         <span className="nav-label">{label}</span>
       </>
@@ -136,7 +154,7 @@ export const Sidebar: React.FC = () => {
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             aria-expanded={!collapsed}
           >
-            <Menu size={20} />
+            {isWindowsPlatform() ? <HugeiconsIcon icon={Menu01Icon} size={22} /> : <Menu size={20} />}
           </FocusableButton>
           <div className="sidebar-logo" aria-label="Vega" data-tauri-drag-region>
             <span className="sidebar-brand-icon" aria-hidden="true" data-tauri-drag-region />

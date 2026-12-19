@@ -73,23 +73,7 @@ body.platform-windows {
     gap: 8px;
   }
 
-  .platform-windows .content-hero-media {
-    max-height: 55vh;
-  }
 
-  .platform-windows .content-hero-inner {
-    margin-top: -76px;
-  }
-
-  .platform-windows .content-hero-inner,
-  .platform-windows .content-detail-inner {
-    padding-inline: clamp(32px, 4vw, 76px);
-  }
-
-  .platform-windows .content-hero-copy h1:not(.sr-only) {
-    font-size: clamp(32px, 3vw, 52px);
-    letter-spacing: -0.035em;
-  }
 }
 
 .platform-windows .hero-vignette {
@@ -152,10 +136,7 @@ body.platform-windows {
 }
 
 .platform-windows .sidebar {
-  margin: 10px 0 10px 10px;
-  height: calc(100% - 20px);
-  border: 1px solid var(--win-hairline);
-  border-radius: 24px;
+  border-right: 1px solid var(--win-hairline);
   background: color-mix(in srgb, var(--surface-container) 48%, transparent);
   backdrop-filter: blur(24px) saturate(145%);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 6%);
@@ -169,21 +150,6 @@ body.platform-windows {
 
 .platform-windows .sidebar:not(.collapsed) .nav-item {
   min-height: 46px;
-}
-
-.platform-windows .sidebar .animated-nav-icon-filled,
-.platform-windows .sidebar .animated-nav-icon.is-active .animated-nav-icon-outline {
-  opacity: 0;
-}
-
-.platform-windows .sidebar .animated-nav-icon-outline,
-.platform-windows .sidebar .animated-nav-icon.is-active .animated-nav-icon-filled {
-  opacity: 1;
-}
-
-.platform-windows .sidebar .nav-icon-stroke {
-  stroke-width: 1.7;
-  animation: none;
 }
 
 .platform-windows .nav-item.active::before {
@@ -366,4 +332,244 @@ body.platform-windows {
   .platform-windows :is(.download-library-card, .search-grid .post-card):hover {
     transform: translateY(-3px);
   }
+}
+
+/* Title artwork and controls share the same center line as the phone layout. */
+.platform-windows .content-detail-page {
+  --detail-gutter: clamp(14px, 2vw, 32px);
+  padding: var(--detail-gutter);
+}
+
+.platform-windows .content-hero {
+  border-radius: 26px;
+  overflow: clip;
+  background: var(--detail-surface-low);
+}
+
+.platform-windows .content-hero-media {
+  min-height: 280px;
+  max-height: min(52vh, 620px);
+}
+
+.platform-windows .content-hero:not(.is-portrait) .content-hero-scrim {
+  background: linear-gradient(180deg, rgb(0 0 0 / 15%), transparent 32%, rgb(0 0 0 / 28%) 56%, var(--detail-surface-low));
+}
+
+.platform-windows .content-hero-inner {
+  margin-top: -94px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 0 20px 20px;
+  text-align: center;
+}
+
+.platform-windows .content-hero-inner .content-hero-title-row {
+  display: contents;
+}
+
+.platform-windows .content-hero-inner .content-hero-copy {
+  flex: 0 0 100%;
+}
+
+.platform-windows .content-hero-inner .content-hero-logo {
+  margin: auto;
+  object-position: center;
+}
+
+.platform-windows .content-hero-copy h1:not(.sr-only) {
+  margin-inline: auto;
+  font: 760 clamp(36px, 4.6vw, 68px)/1.05 var(--font-family-display);
+  letter-spacing: -0.04em;
+  text-shadow: 0 2px 18px rgb(0 0 0 / 45%);
+}
+
+.platform-windows .content-hero-inner .content-rating {
+  display: inline-flex;
+  padding: 0;
+  align-items: baseline;
+  gap: 3px;
+}
+
+.platform-windows .content-hero-inner .content-rating::before {
+  content: "\2605";
+  color: #ffd369;
+}
+
+.platform-windows .content-hero-inner .content-rating :is(strong, span) {
+  font-size: 15px;
+  letter-spacing: normal;
+}
+
+.platform-windows .content-hero-inner .content-facts {
+  justify-content: center;
+  margin: 0;
+}
+
+.platform-windows .content-facts > span {
+  background: transparent;
+  padding: 0;
+  color: var(--on-surface);
+  font-size: 15px;
+  font-weight: 500;
+  min-height: 20px;
+}
+
+.platform-windows .content-facts > span + span::before {
+  content: "\00b7";
+  margin-right: 7px;
+}
+
+.platform-windows .content-detail-inner {
+  padding: 18px 0 80px;
+  gap: 16px;
+}
+
+.platform-windows .content-detail-inner .content-overview {
+  width: min(100%, 760px);
+  margin: 0 auto;
+}
+
+.platform-windows .content-info-actions {
+  order: -1;
+  justify-content: center;
+  margin: 0 0 18px;
+  gap: 10px;
+}
+
+.platform-windows .content-info-action,
+.platform-windows .content-resume-button {
+  min-height: 44px;
+  border-radius: 24px;
+  font-size: 15px;
+}
+
+.platform-windows .content-resume-button {
+  height: auto;
+  min-width: min(100%, 240px);
+  padding-block: 8px;
+}
+
+.platform-windows .content-synopsis-heading {
+  justify-content: space-between;
+}
+
+.platform-windows .content-synopsis-heading h2 {
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+
+.platform-windows .content-synopsis {
+  margin-top: 6px;
+  line-height: 1.5;
+  color: color-mix(in srgb, var(--on-surface) 80%, transparent);
+}
+
+.platform-windows .season-row .season-select-trigger {
+  width: fit-content;
+  max-width: 100%;
+  flex: 0 1 auto;
+  padding-inline: 18px;
+  gap: 12px;
+  color: #59aeff;
+  background: #1c1c1e;
+  font-size: 16px;
+  font-weight: 600;
+  border: none;
+  border-radius: 15px;
+}
+
+.platform-windows .season-select-content,
+.platform-windows .content-episode-row {
+  border-radius: 18px;
+}
+
+.platform-windows .content-episode-list {
+  margin-top: 6px;
+  gap: 16px;
+}
+
+.platform-windows .episode-media.has-image {
+  border-radius: 13px;
+}
+
+/* Reuse the real media row, including its watched and download actions. */
+.platform-windows .content-detail-inner[data-single-movie] .content-episodes-section {
+  order: -1;
+  width: min(100%, 440px);
+  align-self: center;
+  align-items: center;
+  gap: 12px;
+}
+
+.platform-windows [data-single-movie] .content-episode-list {
+  order: -1;
+  width: 100%;
+  margin: 0;
+}
+
+.platform-windows [data-single-movie] .content-episode-row {
+  border: 0;
+  background: transparent;
+  gap: 8px;
+  min-height: 48px;
+  align-items: center;
+  overflow: visible;
+}
+
+.platform-windows [data-single-movie] .episode-play-area {
+  background: white;
+  color: black;
+  border-radius: 28px;
+  min-height: 50px;
+  padding: 6px 14px;
+  justify-content: center;
+  gap: 6px;
+}
+
+.platform-windows [data-single-movie] .episode-play-area:hover {
+  background: #e4e4e7;
+}
+
+.platform-windows [data-single-movie] .episode-media:not(.has-image) {
+  color: inherit;
+  flex-basis: 28px;
+  height: 28px;
+}
+
+.platform-windows [data-single-movie] .episode-media-placeholder-icon {
+  width: 24px;
+  height: 24px;
+}
+
+.platform-windows [data-single-movie] .episode-copy {
+  flex: 0 1 auto;
+}
+
+.platform-windows [data-single-movie] .episode-copy strong {
+  font-size: 17px;
+  color: inherit;
+}
+
+.platform-windows [data-single-movie] :is(.content-episode-download, .content-episode-watch-toggle) {
+  padding: 0;
+  flex-basis: 46px;
+  width: auto;
+}
+
+.platform-windows [data-single-movie] .episode-action-button {
+  border-radius: 50%;
+  width: 46px;
+  height: 46px;
+}
+
+.platform-windows [data-single-movie] .episode-action-button:not(:hover, .tv-focus, .watched-active, .completed, .error) {
+  background: var(--detail-surface-high);
+}
+
+.platform-windows .content-detail-page :is(button, [role="button"]):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
