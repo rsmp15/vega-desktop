@@ -203,3 +203,27 @@ body .glass-switch:active [data-slot=switch-thumb] { scale: 1.12; }
   .option-group button[aria-expanded] svg,.transfer-tabs [role=tab] {transition:transform .2s ease,background .2s ease,color .2s ease}
   @keyframes vega-reveal {from{opacity:0;transform:translateY(5px)}}
 }
+
+.episode-picker .subtitle-languages {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 18px;
+  color: #cdcdd4;
+  font-size: 14px;
+}
+.episode-picker .subtitle-languages button {
+  border-radius: 99px;
+  padding: 7px 12px;
+  color: inherit;
+  background: #ffffff0e;
+  border: 1px solid #ffffff1f;
+}
+.episode-picker .subtitle-languages button[aria-pressed=true] {
+  color: #a2d4ff;
+  background: #1685ff26;
+  border-color: #58adff99;
+}
+.episode-picker .subtitle-languages button:disabled { opacity: .5; }
+.episode-picker .subtitle-languages small { flex-basis: 100%; line-height: 1.4; }

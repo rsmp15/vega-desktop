@@ -1,3 +1,4 @@
+import { RouteMotion } from "./lib/motion";
 import {BrowserDownloads} from "./pages/BrowserDownloads";
 import { lazy, Suspense, useEffect } from "react";
 import {isTauriRuntime} from "./platform/host";
@@ -259,6 +260,7 @@ export default function App() {
         <BrowserExtensionPermissionPrompt />
         <ToastContainer />
         <AppRouter>
+          <RouteMotion />
           <SourceIntentHandler />
           {isWindows && <WindowControls />}
           <Routes>

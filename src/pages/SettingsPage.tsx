@@ -1,3 +1,4 @@
+import { OptionGroup } from "../components/ui/OptionGroup";
 import React from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { isTauriRuntime } from "../platform/host";
@@ -48,6 +49,7 @@ import {
   type SettingsSubspaceId,
 } from "../lib/settingsSearch";
 import { toast } from "../lib/zustand/toastStore";
+import { modes, setMotion, type MotionMode } from "../lib/motion";
 import { CustomSelect } from "../components/CustomSelect";
 import "./SettingsPage.css";
 
@@ -101,6 +103,7 @@ export const SettingsPage: React.FC = () => {
   }, []);
 
   const [appVersion, setAppVersion] = React.useState("Loading...");
+  const [motionMode, setMotionMode] = React.useState(document.documentElement.dataset.motion || "Cinematic");
   const [transparent, setTransparent] = React.useState(() => document.documentElement.dataset.transparency !== "off");
   const [infoPageDynamicTheme, setInfoPageDynamicTheme] = React.useState(() =>
     settingsStorage.isInfoPageDynamicThemeEnabled(),
@@ -713,6 +716,24 @@ export const SettingsPage: React.FC = () => {
 
             <div className="settings-divider" />
 
+            <div className="settings-row">
+              <div className="settings-info">
+                <h3 className="label-lg">Motion</h3>
+                <p className="body-md text-muted">Choose the speed of transitions. Reduced motion on your device takes priority.</p>
+                <OptionGroup title="Compare motion presets">
+                  <p className="body-md text-muted">Cinematic gives posters time to expand into view. Balanced shortens the transition, Fast keeps it brief, and Off skips it. Try opening a title in Library and going back.</p>
+                </OptionGroup>
+              </div>
+              <CustomSelect
+                value={motionMode}
+                options={Object.keys(modes).map(value => ({value, label: value}))}
+                onChange={value => {
+                  setMotion(value as MotionMode);
+                  setMotionMode(value);
+                }}
+              />
+            </div>
+            <div className="settings-divider" />
             <div className="settings-row">
               <div className="settings-info">
                 <h3 className="label-lg">Transparency</h3>

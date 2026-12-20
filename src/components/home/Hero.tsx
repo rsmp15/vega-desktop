@@ -44,13 +44,13 @@ function SlideArtwork({ children }: { children: React.ReactElement }) {
   const [outgoing, setOutgoing] = React.useState<React.ReactElement>();
   React.useLayoutEffect(() => {
     if (last.current.key !== children.key) {
-      setOutgoing(window.matchMedia("(prefers-reduced-motion: reduce)").matches ? undefined : last.current);
+      setOutgoing(document.documentElement.dataset.motion === "Off" || window.matchMedia("(prefers-reduced-motion: reduce)").matches ? undefined : last.current);
     }
     last.current = children;
   }, [children]);
   return (
     <div className="hero-track" aria-hidden="true">
-      {outgoing && <div key={outgoing.key} className="hero-slide departing"
+      {outgoing && <div key={`outgoing-${outgoing.key}`} className="hero-slide departing"
         onAnimationEnd={event => { if (event.target === event.currentTarget) setOutgoing(undefined); }}>
         {outgoing}
       </div>}
@@ -181,10 +181,10 @@ export const Hero: React.FC<HeroProps> = ({ posts, fullWidth = false }) => {
     selectSlide(readySlides[(current + direction + readySlides.length) % readySlides.length].index, direction);
   }, [readySlides, selectSlide, shownPost]);
   const canDrag = !tvMode && readySlides.length > 1;
-  const swipe = React.useRef({last: 0, distance: 0, direction: 0});
+  const swipe = React.useRef({last: 0, distance: 0, direction: 0, fired: 0, speed: 0});
   React.useEffect(() => {
     const hero = heroRef.current;
-    if (!hero || !canDrag || !shownPost || metaLoading) return;
+    if (!hero || !canDrag || !shownPost) return;
     // Precision touchpads emit a burst of wheel events, including momentum after release.
     const onWheel = (event: WheelEvent) => {
       if (event.ctrlKey || event.metaKey || dragRef.current ||
@@ -192,17 +192,20 @@ export const Hero: React.FC<HeroProps> = ({ posts, fullWidth = false }) => {
       event.preventDefault();
       const gesture = swipe.current;
       const now = performance.now();
-      if (now - gesture.last > 180) {
-        gesture.distance = 0;
-        gesture.direction = 0;
-      }
-      gesture.last = now;
       const dx = event.deltaX * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? hero.clientWidth : 1);
-      if (Math.sign(dx) === gesture.direction) return;
-      gesture.distance += dx;
-      if (Math.abs(gesture.distance) < 60) return;
-      gesture.direction = Math.sign(gesture.distance);
-      gesture.distance = 0;
+      const speed = Math.abs(dx);
+      // A fresh push can start before the previous momentum events have stopped.
+      const renewed = now - gesture.fired > 120 && speed >= 12 && speed > gesture.speed * 2;
+      if (now - gesture.last > 100 || renewed || Math.sign(dx) !== gesture.direction) {
+        gesture.distance = 0;
+        gesture.direction = Math.sign(dx);
+      }
+      gesture.speed = speed;
+      gesture.last = now;
+      if (gesture.distance >= 60) return;
+      gesture.distance += speed;
+      if (gesture.distance < 60) return;
+      gesture.fired = now;
       moveSlide(gesture.direction);
     };
     hero.addEventListener("wheel", onWheel, {passive: false});
@@ -237,6 +240,8 @@ export const Hero: React.FC<HeroProps> = ({ posts, fullWidth = false }) => {
   const bgImage = meta?.background || meta?.image || shownPost.image;
   // Use logo if available, otherwise just text
   const logoUrl = meta?.logo;
+  const slideIndex = posts.findIndex(item => item.link === shownPost.link);
+  const titleStyle = ["editorial", "poster", "geometric", "classic"][Math.max(0, slideIndex) % 4];
   const displayTitle = meta?.name || meta?.title || shownPost.title;
   const previews = fullWidth ? [] : posts.filter(item => item.image && item.link !== shownPost.link).slice(0, 2);
   const dots = readySlides.length > 1 && <div className="hero-dots">
@@ -253,12 +258,17 @@ export const Hero: React.FC<HeroProps> = ({ posts, fullWidth = false }) => {
   </div>;
   const description = meta?.description || meta?.plot || meta?.synopsis || "";
   const saveFeatured = () => {
-    if (!provider?.value || useWatchListStore.getState().watchList.some(item => item.link === shownPost.link)) return;
+    if (!provider?.value) return;
     try {
+      if (isSaved) {
+        useWatchListStore.getState().removeItem(shownPost.link);
+        toast({type: "success", title: "Removed from Library", message: displayTitle});
+        return;
+      }
       addToLibrary({title: displayTitle, poster: shownPost.image || "", link: shownPost.link, provider: provider.value});
       toast({type: "success", title: "Saved to Library", message: displayTitle});
     } catch {
-      toast({type: "error", title: "Could not save to Library", message: "Try again."});
+      toast({type: "error", title: isSaved ? "Could not remove from Library" : "Could not save to Library", message: "Try again."});
     }
   };
 
@@ -385,7 +395,7 @@ export const Hero: React.FC<HeroProps> = ({ posts, fullWidth = false }) => {
           {logoUrl ? (
             <img src={logoUrl} alt={displayTitle} className="hero-logo" />
           ) : (
-            <h1 className="hero-title display-lg">{displayTitle}</h1>
+            <h1 className="hero-title display-lg" data-typeface={titleStyle}>{displayTitle}</h1>
           )}
 
           {description && (
@@ -406,8 +416,8 @@ export const Hero: React.FC<HeroProps> = ({ posts, fullWidth = false }) => {
             <span>Play</span>
           </button>
           {fullWidth && provider?.value && <button type="button" className="hero-save"
-            onClick={saveFeatured} aria-label={isSaved ? "Saved to Library" : "Save to Library"}
-            aria-disabled={isSaved || undefined} title={isSaved ? "Saved to Library" : "Save to Library"}>
+            onClick={saveFeatured} aria-label={isSaved ? "Remove from Library" : "Save to Library"}
+            aria-pressed={isSaved} title={isSaved ? "Remove from Library" : "Save to Library"}>
             {isSaved ? <LuCheck aria-hidden="true" size={21} /> : <LuPlus aria-hidden="true" size={21} />}
           </button>}
         </div>

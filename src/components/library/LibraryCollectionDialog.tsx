@@ -1,3 +1,4 @@
+import {toast} from "../../lib/zustand/toastStore";
 import {OptionGroup} from "../ui/OptionGroup";
 import useLocalContentStore from '../../lib/zustand/localContentStore';
 import {localContentId, localLibraryItem} from '../../lib/localContent/library';
@@ -161,6 +162,8 @@ export const LibraryCollectionDialog: React.FC<LibraryCollectionDialogProps> = (
       ? selectedIds.filter((selected) => selected !== id)
       : [...selectedIds, id];
     setItemCollections(savedItem || item, next);
+    toast({type: "success", title: !next.length ? "Removed from Library" :
+      next.length > selectedIds.length ? "Saved to Library" : "Library updated", message: item.title});
   };
 
   const openCreate = () => {
@@ -185,6 +188,7 @@ export const LibraryCollectionDialog: React.FC<LibraryCollectionDialogProps> = (
     if (item) {
       // Saving a title: put it in the new category, then show the picker.
       setItemCollections(savedItem || item, [...selectedIds, created.id]);
+      toast({type: "success", title: "Saved to Library", message: item.title});
       setStep("pick");
     } else {
       close();

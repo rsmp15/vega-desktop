@@ -53,6 +53,10 @@
           }),
         );
       return data[n - 1].map(([quality, language], i) => ({
+        subtitles: mode === "?tracks" ? (i || n === 2 ? [
+          {title:"French",language:"fr",uri:"https://example.test/"+n+"/fr.srt"},
+          {title:"English",language:"en",uri:"https://example.test/"+n+"/en.vtt"}
+        ] : []) : [],
         quality: String(quality),
         language,
         server: "Mirror " + (i + 1),
@@ -135,6 +139,7 @@
                     .map(([key, s]) => key + " " + s.server)
                     .join(", "),
               );
+              document.body.dataset.tracks = JSON.stringify([...streams.values()].flatMap(s => s.subtitles.map(t => t.uri)));
               document.body.dataset.queue = JSON.stringify(
                 [...streams.values()].map((s) => s.link),
               );

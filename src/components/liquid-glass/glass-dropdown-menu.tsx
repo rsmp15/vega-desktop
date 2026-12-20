@@ -13,9 +13,9 @@ interface Props {
 }
 
 export function GlassDropdownMenu({ value, onChange, options, placeholder, label, disabled, align = "end" }: Props) {
-  const [container, setContainer] = useState<HTMLDialogElement | null>(null);
+  const [container, setContainer] = useState<HTMLElement | null>(null);
   const attach = useCallback((node: HTMLButtonElement | null) => {
-    if (node) setContainer(node.closest("dialog"));
+    if (node) setContainer(node.closest<HTMLElement>("dialog, [data-dropdown-root]"));
   }, []);
   // Indexed keys also support providers with an empty-string default option.
   const index = options.findIndex(item => item.value === value);

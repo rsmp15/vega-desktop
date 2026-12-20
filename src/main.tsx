@@ -10,11 +10,15 @@ import "./styles/windows.css";
 import "./styles/glass.css";
 import "./styles/ambient.css";
 import "./styles/controls.css";
+import "./styles/motion.css";
+import { modes, setMotion, type MotionMode } from "./lib/motion";
 import { installVegaLog } from "./lib/logging/vegaLog";
 import {installTvHost} from './platform/tvHost';
 import {initializeUiScale} from './lib/uiScale';
 
 // First, so startup errors reach the exportable log file.
+const savedMotion = localStorage.getItem("vegaMotion");
+setMotion(savedMotion && Object.prototype.hasOwnProperty.call(modes, savedMotion) ? savedMotion as MotionMode : "Cinematic");
 installVegaLog();
 installTvHost();
 document.documentElement.dataset.transparency = localStorage.getItem("vegaTransparency") ?? "on";

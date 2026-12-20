@@ -92,15 +92,25 @@
   font-weight: 650;
   cursor: pointer;
 }
-.cinema .hero-source { flex: 1 0 min(100%, 260px); max-width: 420px; }
-.cinema .hero-source .content-episodes-section { gap: 10px; }
-.cinema .hero-source .season-row .season-select-trigger {
-  font-size: 14px;
-  padding-inline: 12px;
-  min-height: 34px;
+.cinema .content-episode-download:has(.movie-download-label) {
+  flex: 0 0 auto;
+  width: auto;
 }
-.cinema .content-info-actions:has(.hero-source) { align-items: flex-start; }
-.cinema .hero-source .episode-media.has-image { width: 44px; height: 32px; flex-basis: 44px; }
+.cinema .content-detail-inner .content-episode-download .episode-action-button:has(.movie-download-label) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: auto;
+  padding: 0 17px;
+  border-radius: 24px;
+  background: #ffffff18;
+  color: white;
+  font-weight: 600;
+}
+.cinema .content-episode-download .episode-action-button:has(.movie-download-label):hover {
+  background: #ffffff30;
+}
 .cinema.content-detail-page .content-detail-inner {
   background: #1d1d1e;
   padding: 30px var(--inset) 84px;
@@ -148,7 +158,12 @@
   justify-content: end;
   padding: 0 6px 5px;
 }
+.cinema [data-shelf] .episode-copy {
+  border-radius: 0 0 22px 22px;
+}
 .cinema [data-shelf] .episode-play-area {
+  border-radius: inherit;
+  overflow: hidden;
   position: absolute;
   inset: 0;
   padding: 0;
@@ -207,3 +222,22 @@
 }
 .cinema-info dt { font-weight: 600; }
 .cinema-info dd, .cinema-info p { color: #b9b9bf; margin: 3px 0 20px; line-height: 1.42; }
+.download-files {
+  width: min(100%, 640px);
+  align-self: center;
+  display: grid;
+  gap: 10px;
+  padding: 16px 0;
+  border-block: 1px solid #ffffff20;
+  outline: none;
+}
+.download-files > :is(header, div) { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.download-files [role=button] { color: #83c0ff; padding: 9px 12px; border-radius: 14px; overflow-wrap: anywhere; }
+.download-files [role=button]:is(:hover,:focus-visible,.tv-focus) { background: #ffffff18; }
+.download-files [role=button]:last-child { flex: none; }
+
+.cinema .content-episodes-section .episode-search-field {
+  flex: 0 1 240px;
+  height: 36px;
+  border-radius: 18px;
+}

@@ -96,3 +96,23 @@ test("provider change discards old picks and uses only the confirmed source",asy
   await button("Download links (1)").click();
   await expect(page.locator("body")).toHaveAttribute("data-queue","b https://example.test/b/b/one");
 });
+
+test("subtitles follow the exact episode source and Off removes tracks", async ({page}) => {
+  await page.goto(url + "?tracks");
+  const numbers = page.locator(".picker-grid button");
+  await expect(numbers).toHaveCount(5);
+  await page.getByRole("group",{name:"Subtitles"}).getByRole("button",{name:"English"}).click();
+  await expect(numbers).toHaveText(["2", "5"]);
+  await page.getByText("Select all").click();
+  await page.getByText("Download links (2)").click();
+  await expect(page.locator("body")).toHaveAttribute("data-tracks", JSON.stringify([
+    "https://example.test/2/en.vtt", "https://example.test/5/en.vtt"
+  ]));
+  await expect(page.locator("body")).toHaveAttribute("data-queue", JSON.stringify([
+    "https://example.test/2/0", "https://example.test/5/1"
+  ]));
+  await page.getByRole("group",{name:"Subtitles"}).getByRole("button",{name:"Off"}).click();
+  await expect(numbers).toHaveCount(5);
+  await page.getByText("Download links (2)").click();
+  await expect(page.locator("body")).toHaveAttribute("data-tracks", "[]");
+});

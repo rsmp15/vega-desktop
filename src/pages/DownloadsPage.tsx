@@ -1,3 +1,4 @@
+import {motionTime} from "../lib/motion";
 import {LuCircleAlert as AlertCircle, LuClock3 as Clock, LuX as X} from "react-icons/lu";
 import {DownloadsHeader, DownloadSummary, TransferTabs} from "./DownloadControls";
 import React, { useEffect, useMemo, useState } from "react";
@@ -60,6 +61,37 @@ const statusCopy: Record<DownloadItem["status"], string> = {
   completed: "Completed",
   error: "Failed",
 };
+
+function TransferRing({id, progress}: {id: string; progress: number}) {
+  const ring = React.useRef<SVGSVGElement>(null);
+  React.useLayoutEffect(() => {
+    const el = ring.current;
+    return () => {
+      // Completed rows move to a different tab immediately. Finish the cue at the old ring.
+      const duration = motionTime(500);
+      if (!duration || !el || useDownloadStore.getState().downloads[id]?.status !== "completed") return;
+      const rect = el.getBoundingClientRect();
+      if (!rect.width || rect.bottom < 0 || rect.top > innerHeight) return;
+      const check = document.createElement("span");
+      check.className = "transfer-done";
+      check.setAttribute("aria-hidden", "true");
+      check.textContent = "✓";
+      check.style.left = rect.left + rect.width/2 + "px";
+      check.style.top = rect.top + rect.height/2 + "px";
+      document.body.append(check);
+      const animation = check.animate([
+        {scale:.75, color:"transparent"}, {scale:1.2, offset:.45}, {scale:1, opacity:0},
+      ], {duration, easing:"ease-out"});
+      animation.onfinish = animation.oncancel = () => check.remove();
+    };
+  }, [id]);
+  return (
+    <svg ref={ring} className="transfer-ring" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+      <circle cx="10" cy="10" r="8" opacity=".22" />
+      <circle cx="10" cy="10" r="8" pathLength="100" strokeDasharray="100" strokeDashoffset={100 - progress} />
+    </svg>
+  );
+}
 
 export const DownloadsPage = () => {
   const { downloads, pauseDownload, resumeDownload, cancelDownload, startNow } =
@@ -263,7 +295,9 @@ export const DownloadsPage = () => {
                           <span
                             className={`download-status-chip status-${item.status}`}
                           >
-                            {item.status === "error" ? (
+                            {item.status === "downloading" && item.totalBytes > 0 ? (
+                              <TransferRing id={item.id} progress={progress} />
+                            ) : item.status === "error" ? (
                               <AlertCircle size={14} />
                             ) : (
                               <Clock size={14} />

@@ -82,6 +82,7 @@ interface EpisodeRowProps {
   image?: string;
   localFilePath?: string;
   hideDownload?: boolean;
+  movieDownload?: boolean;
   progressPercent: number;
   watched: boolean;
   download?: DownloadItem;
@@ -148,6 +149,7 @@ export const EpisodeRow: React.FC<EpisodeRowProps> = ({
   image,
   localFilePath,
   hideDownload = false,
+  movieDownload = false,
   progressPercent,
   watched,
   download,
@@ -422,9 +424,10 @@ export const EpisodeRow: React.FC<EpisodeRowProps> = ({
             onPointerDown={handlePointerDown}
             onPointerUp={handlePointerUp}
             onPointerLeave={handlePointerUp}
-            title="Download (Ctrl+Click to choose server)"
+            title={movieDownload ? "Download options" : "Download (Ctrl+Click to choose server)"}
           >
             <Download size={18} />
+            {movieDownload && <span className="movie-download-label">Download</span>}
           </FocusableButton>
         )}
       </div>}

@@ -1,3 +1,4 @@
+import {useSlidingIndicator} from "../lib/motion";
 import useLocalContentStore from '../lib/zustand/localContentStore';
 import {isTauriRuntime} from '../platform/host';
 import {localLibraryItem} from '../lib/localContent/library';
@@ -8,6 +9,7 @@ import {
   LuArrowDownAZ as SortAZ,
   LuArrowUpZA as SortZA,
   LuClock as SortRecent,
+  LuCircleCheck,
   LuLibrary as LibraryGlyph,
   LuPencil as Pencil,
   LuPlus as Plus,
@@ -18,16 +20,21 @@ import { FocusableButton } from "../components/layout/FocusableButton";
 import { LibraryIcon } from "../components/library/LibraryIcon";
 import { LibraryCollectionDialog } from "../components/library/LibraryCollectionDialog";
 import {
+  DEFAULT_COLLECTION_ID,
   getItemCollectionIds,
   type LibraryCollection,
 } from "../lib/storage/WatchListStorage";
 import { mainStorage } from "../lib/storage";
+import useWatchHistoryStore from "../lib/zustand/watchHistrory";
+import { settingsStorage } from "../lib/storage/SettingsStorage";
+import { shouldExcludeAdultHistory } from "../lib/providers/adultProvider";
 import useWatchListStore from "../lib/zustand/watchListStore";
 import { syncFromSharedFolder } from "../lib/sync/syncService";
 import "../components/home/ContentSlider.css";
 import "./LibraryPage.css";
 
 /** Chip id for every saved title, across categories. */
+const WATCHED_FILTER = "__watched__";
 const ALL_FILTER = "__all__";
 /** Last selected chip, kept on this device only (not synced). */
 const SELECTED_FILTER_KEY = "library-selected-filter";
@@ -72,12 +79,32 @@ export const LibraryPage: React.FC = () => {
     );
   }, []);
 
+  useSlidingIndicator(".library-chip.selected .library-indicator", filter);
+  const watched = filter === WATCHED_FILTER;
+  const history = useWatchHistoryStore(state => state.history);
+  const threshold = settingsStorage.getWatchedFraction();
+  const watchedItems = useMemo(() => {
+    const seen = new Set<string>();
+    return [...history]
+      .sort((a, b) => (b.timestamp || b.lastPlayed || 0) - (a.timestamp || a.lastPlayed || 0))
+      .filter(item => {
+        if (!item.link || item.isSeries || item.type === "series" || shouldExcludeAdultHistory(item.provider)) return false;
+        const duration = item.duration || 0;
+        if (duration <= 0 || (item.progress ?? item.currentTime ?? 0) / duration < threshold) return false;
+        const key = JSON.stringify([item.provider, item.link]);
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
+      .map(item => ({...item, poster: item.poster || item.background || ""}));
+  }, [history, threshold]);
+
   // A deleted category (here or synced from another device) falls back to All.
   const activeCollection =
     filter === ALL_FILTER ? undefined : collections.find((c) => c.id === filter);
   useEffect(() => {
-    if (filter !== ALL_FILTER && !activeCollection) setFilter(ALL_FILTER);
-  }, [filter, activeCollection]);
+    if (!watched && filter !== ALL_FILTER && !activeCollection) setFilter(ALL_FILTER);
+  }, [filter, activeCollection, watched]);
   useEffect(() => {
     mainStorage.setString(SELECTED_FILTER_KEY, filter);
   }, [filter]);
@@ -97,7 +124,7 @@ export const LibraryPage: React.FC = () => {
   }, [watchList, existingIds]);
   // Newest first, or alphabetical when sorted A-Z / Z-A.
   const visibleItems = useMemo(() => {
-    const items = activeCollection
+    const items = watched ? watchedItems : activeCollection
       ? watchList.filter((item) =>
           getItemCollectionIds(item, existingIds).includes(activeCollection.id),
         )
@@ -112,8 +139,8 @@ export const LibraryPage: React.FC = () => {
         b.title.localeCompare(a.title, undefined, { sensitivity: "base" }),
       );
     }
-    return [...items].reverse();
-  }, [watchList, activeCollection, existingIds, sortOrder]);
+    return watched ? watchedItems : [...items].reverse();
+  }, [watchList, activeCollection, existingIds, sortOrder, watched, watchedItems]);
 
   const cycleSortOrder = () => {
     const next = NEXT_SORT[sortOrder];
@@ -149,13 +176,18 @@ export const LibraryPage: React.FC = () => {
     })),
   ];
 
+  const watchlistIndex = chips.findIndex(chip => chip.id === DEFAULT_COLLECTION_ID);
+  chips.splice(Math.max(1, watchlistIndex + 1), 0, {
+    id: WATCHED_FILTER, name: "Watched", icon: "list", color: undefined, count: watchedItems.length,
+  });
+
   return (
     <main className="library-page">
       <header className="page-header library-header">
         <div className="page-header-copy">
           <h1 className="page-title">{activeCollection ? activeCollection.name : "Library"}</h1>
           <p className="page-subtitle">
-            {visibleItems.length} saved {visibleItems.length === 1 ? "title" : "titles"}
+            {visibleItems.length} {watched ? "watched" : "saved"} {visibleItems.length === 1 ? "title" : "titles"}
           </p>
         </div>
         <div className="page-header-actions library-header-actions">
@@ -200,7 +232,7 @@ export const LibraryPage: React.FC = () => {
       <nav className="library-chips" aria-label="Library categories">
         {chips.map((chip) => {
           const selected = chip.id === filter;
-          const isCategory = chip.id !== ALL_FILTER;
+          const isCategory = chip.id !== ALL_FILTER && chip.id !== WATCHED_FILTER;
           return (
             <FocusableButton
               key={chip.id}
@@ -219,7 +251,8 @@ export const LibraryPage: React.FC = () => {
               }}
               title={isCategory ? "Right-click to edit" : undefined}
             >
-              <LibraryIcon icon={chip.icon} color={chip.color} size={17} />
+              <span className="library-indicator" aria-hidden="true" />
+              {chip.id === WATCHED_FILTER ? <LuCircleCheck size={17} /> : <LibraryIcon icon={chip.icon} color={chip.color} size={17} />}
               <span className="library-chip-name">{chip.name}</span>
               <span className="library-chip-count">{chip.count}</span>
             </FocusableButton>
@@ -228,10 +261,10 @@ export const LibraryPage: React.FC = () => {
       </nav>
 
       {visibleItems.length > 0 ? (
-        <section className="library-grid" aria-label="Saved titles">
+        <section className="library-grid" aria-label={watched ? "Watched movies" : "Saved titles"}>
           {visibleItems.map((item) => (
             <PostCardItem
-              key={`${filter}-${item.link}`}
+              key={`${filter}-${item.provider}-${item.link}`}
               post={{
                 title: item.title,
                 image: item.poster,
@@ -239,7 +272,7 @@ export const LibraryPage: React.FC = () => {
                 providerValue: item.provider,
               }}
               onClick={openItem}
-              onRemove={removePost}
+              onRemove={watched ? undefined : removePost}
               removeLabel={
                 activeCollection ? `Remove from ${activeCollection.name}` : "Remove from library"
               }
@@ -256,11 +289,11 @@ export const LibraryPage: React.FC = () => {
             )}
           </span>
           <h2 id="library-empty-title" className="empty-view-title">
-            {activeCollection ? `${activeCollection.name} is empty` : "Nothing saved yet"}
+            {watched ? "No watched movies yet" : activeCollection ? `${activeCollection.name} is empty` : "Nothing saved yet"}
           </h2>
           <p className="empty-view-text">
-            Use Save on a movie or show to keep it here. Make categories to
-            keep your titles organized.
+            {watched ? "Movies appear here when you finish watching or mark them as watched."
+              : "Use Save on a movie or show to keep it here. Make categories to keep your titles organized."}
           </p>
         </section>
       )}

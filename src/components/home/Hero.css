@@ -67,6 +67,36 @@
   margin-bottom: var(--spacing-xs);
 }
 
+.hero-slide-copy .hero-title {
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.hero-title[data-typeface="editorial"] {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 700;
+  letter-spacing: -.035em;
+}
+
+.hero-title[data-typeface="poster"] {
+  font-family: Impact, Haettenschweiler, "Arial Narrow", sans-serif;
+  font-weight: 800;
+  letter-spacing: .012em;
+}
+
+.hero-title[data-typeface="geometric"] {
+  font-family: Futura, "Century Gothic", "Trebuchet MS", sans-serif;
+  font-weight: 700;
+  letter-spacing: -.04em;
+}
+
+.hero-title[data-typeface="classic"] {
+  font-family: "Palatino Linotype", Palatino, Georgia, serif;
+  font-style: italic;
+  font-weight: 700;
+  letter-spacing: -.02em;
+}
+
 .hero-description {
   color: var(--on-surface-variant);
   text-shadow: 0 2px 10px
@@ -178,9 +208,9 @@
 .hero-container[data-hero-draggable] :is(.hero-track,.hero-slide-copy) { pointer-events: none; }
 .hero-container[data-slide-direction="right"] { --slide-sign: -1; }
 @media (prefers-reduced-motion: no-preference) {
-  .hero-slide.arriving { animation: hero-enter 550ms cubic-bezier(.22,.7,.25,1) both; }
-  .hero-slide.departing { animation: hero-exit 550ms cubic-bezier(.22,.7,.25,1) both; }
-  .hero-slide-copy { animation: hero-copy-in 480ms ease-out both; }
+  .hero-slide.arriving { animation: hero-enter calc(850ms * var(--motion, 1)) cubic-bezier(.22,.7,.25,1) both; }
+  .hero-slide.departing { animation: hero-exit calc(850ms * var(--motion, 1)) cubic-bezier(.22,.7,.25,1) both; }
+  .hero-slide-copy { animation: hero-copy-in calc(560ms * var(--motion, 1)) ease-out both; }
 }
 @keyframes hero-enter { from { transform: translateX(calc(100% * var(--slide-sign, 1))); } to { transform: translateX(0); } }
 @keyframes hero-exit { from { transform: translateX(0); } to { transform: translateX(calc(-100% * var(--slide-sign, 1))); } }

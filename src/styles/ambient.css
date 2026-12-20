@@ -62,7 +62,7 @@ body, input, select, textarea, button { font-family: var(--font-family); font-op
       radial-gradient(ellipse 85% 60% at 36% 100%, color-mix(in srgb, var(--shell-tint) 13%, transparent), transparent),
       #16191f;
     @media (prefers-reduced-motion: no-preference) {
-      transition: --shell-tint 650ms ease;
+      transition: --shell-tint calc(1200ms * var(--motion, 1)) ease;
     }
     & > .sidebar {
       background: transparent;
@@ -143,9 +143,9 @@ body, input, select, textarea, button { font-family: var(--font-family); font-op
 }
 [data-transparency="on"] .cinema.content-detail-page,
 [data-transparency="on"] .cinema.content-detail-page .content-detail-inner { background: transparent; }
-[data-transparency="off"] :is(.layout-root, [role="dialog"], dialog, .download-dialog-overlay) *,
-[data-transparency="off"] :is(.layout-root, [role="dialog"], dialog, .download-dialog-overlay) { backdrop-filter: none !important; }
-[data-transparency="off"] body :is(.content-info-action,.season-select-trigger,.search-page-form-inner,.topbar .search-container,.topbar .provider-switcher-button,.season-select-content,.download-dialog-content,.episode-picker,.content-back-button,.rail-search) {
+[data-transparency="off"] :is(.layout-root, [role="dialog"], dialog) *,
+[data-transparency="off"] :is(.layout-root, [role="dialog"], dialog) { backdrop-filter: none !important; }
+[data-transparency="off"] body :is(.content-info-action,.season-select-trigger,.search-page-form-inner,.topbar .search-container,.topbar .provider-switcher-button,.season-select-content,.episode-picker,.content-back-button,.rail-search) {
   background: #262628;
   box-shadow: none;
 }
@@ -178,6 +178,11 @@ body, input, select, textarea, button { font-family: var(--font-family); font-op
 .episode-picker button { color: inherit; cursor: pointer; padding: 8px 0; }
 .episode-picker header button { color: #bbb; font-size: 22px; padding-inline: 8px; }
 .episode-picker .picker-filters { margin: 12px 0 24px; color: #cdcdd4; font-size: 14px; }
+.episode-picker .picker-filters[data-series] > div { flex: 1 1 45%; min-width: 0; }
+.episode-picker .picker-filters[data-series] .glass-trigger { min-width: 0; }
+.episode-picker .picker-filters[data-series] .glass-trigger > span:first-child {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
 .picker-grid { display: grid; grid-template-columns: repeat(6,1fr); gap: 12px; margin-bottom: 18px; }
 .picker-grid button {
   position: relative; border-radius: 13px; background: #343437;
@@ -223,3 +228,10 @@ body, input, select, textarea, button { font-family: var(--font-family); font-op
   background: transparent;
 }
 .desktop-web .layout-main:has(> .layout-downloads-reference) { padding-top: 32px; }
+.layout-matched-pane > .cinema.content-detail-page,
+.layout-matched-pane > .cinema.content-detail-page > .content-detail-inner { background: transparent; }
+.episode-picker .picker-movie-title { margin: 3px 0 18px; color: #bfc1c7; font-size: 14px; }
+.episode-picker .movie-server { display:flex; align-items:center; gap:12px; font-size:14px; }
+.episode-picker .movie-server select { min-width:0; flex:1; color: #83c0ff; }
+.episode-picker .movie-tools { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; font-size: 14px; color: #68b2ff; }
+.episode-picker footer .movie-tools button:last-child { background: none; color: inherit; padding: 8px 0; }

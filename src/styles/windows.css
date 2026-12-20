@@ -101,15 +101,11 @@ body:is(.platform-windows, .desktop-web) {
   border-radius: 14px;
 }
 
-:is(.platform-windows, .desktop-web) .post-card:not(:hover, .tv-focus) .post-image-container {
+:is(.platform-windows, .desktop-web) .post-card:not(.tv-focus) .post-image-container {
   border-color: var(--win-hairline);
 }
 
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  :is(.platform-windows, .desktop-web) .slider-row:not(.is-dragging) .post-card:hover {
-    transform: translateY(-4px);
-  }
-}
+
 
 :is(.platform-windows, .desktop-web) .content-hero .content-back-button:not(:hover, :focus-visible, .tv-focus) {
   background: var(--win-panel);
@@ -414,8 +410,8 @@ body:is(.platform-windows,.desktop-web) { --vega-content-pane: #0c0d0f; }
     transition: transform 220ms cubic-bezier(.2,.75,.25,1), background-color 180ms ease;
   }
 
-  :is(.platform-windows, .desktop-web) :is(.download-library-card, .search-grid .post-card):hover {
-    transform: translateY(-3px);
+  :is(.platform-windows, .desktop-web) .download-library-card:hover {
+    transform: none;
   }
 }
 

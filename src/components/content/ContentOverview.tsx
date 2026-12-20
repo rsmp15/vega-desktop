@@ -1,8 +1,8 @@
 import { Search } from "../BitChordIcons";
 import React, { useEffect, useState } from "react";
 import {
-  LuBookmarkCheck as BookmarkCheck,
-  LuBookmarkPlus as BookmarkPlus,
+  LuCheck,
+  LuPlus,
   LuBookOpen as BookOpen,
   LuClapperboard as Clapperboard,
   LuGlobe as Globe,
@@ -84,11 +84,11 @@ export const ContentOverview: React.FC<ContentOverviewProps> = ({
           </FocusableButton>
         ) : null}
         <FocusableButton
-          className={`content-info-action ${isSaved ? "active" : ""}`}
+          className={`content-info-action save-action ${isSaved ? "active" : ""}`}
           onClick={onToggleSaved}
           focusKey="CONTENT_WATCHLIST"
         >
-          {isSaved ? <BookmarkCheck size={18} /> : <BookmarkPlus size={18} />}
+          {isSaved ? <LuCheck size={18} /> : <LuPlus size={18} />}
           <span>{isSaved ? "Saved" : "Save"}</span>
         </FocusableButton>
       </div>

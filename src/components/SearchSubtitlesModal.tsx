@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import React, { useEffect, useRef, useState } from "react";
 import {
   LuSearch as Search,
@@ -66,7 +67,7 @@ export const SearchSubtitlesModal: React.FC<SearchSubtitlesModalProps> = ({
   useEffect(() => {
     searchInputRef.current?.focus();
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape" && !event.defaultPrevented) onClose();
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
@@ -111,9 +112,10 @@ export const SearchSubtitlesModal: React.FC<SearchSubtitlesModalProps> = ({
     }
   };
 
-  return (
+  return createPortal(
     <div
       className="search-subtitles-modal-overlay"
+      data-dropdown-root=""
       onClick={onClose}
       onMouseDown={(e) => e.stopPropagation()}
     >
@@ -125,29 +127,30 @@ export const SearchSubtitlesModal: React.FC<SearchSubtitlesModalProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="modal-header">
-          <div>
-            <p>Playback tools</p>
-            <h2 id="subtitle-search-title">Find subtitles</h2>
-          </div>
+          <h2 id="subtitle-search-title">Find subtitles</h2>
           <button
             className="close-btn"
             onClick={onClose}
             aria-label="Close subtitle search"
             title="Close"
           >
-            <X size={24} />
+            <X size={17} />
           </button>
         </div>
 
         <form className="modal-search-form" onSubmit={searchSubtitles}>
-          <input
-            ref={searchInputRef}
-            className="search-input"
-            type="text"
-            placeholder="Name or IMDB ID"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
+          <div className="subtitle-query">
+            <Search size={17} aria-hidden="true" />
+            <input
+              ref={searchInputRef}
+              className="search-input"
+              type="text"
+              aria-label="Movie or series title or IMDb ID"
+              placeholder="Name or IMDB ID"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
           <CustomSelect
             className="lang-select-custom"
             value={subId}
@@ -160,6 +163,7 @@ export const SearchSubtitlesModal: React.FC<SearchSubtitlesModalProps> = ({
           <input
             className="number-input"
             type="number"
+            aria-label="Season"
             placeholder="Season"
             value={season}
             onChange={(e) => setSeason(e.target.value)}
@@ -167,6 +171,7 @@ export const SearchSubtitlesModal: React.FC<SearchSubtitlesModalProps> = ({
           <input
             className="number-input"
             type="number"
+            aria-label="Episode"
             placeholder="Episode"
             value={episode}
             onChange={(e) => setEpisode(e.target.value)}
@@ -180,15 +185,16 @@ export const SearchSubtitlesModal: React.FC<SearchSubtitlesModalProps> = ({
             {loading ? (
               <Loader2 size={20} className="spinner" />
             ) : (
-              <Search size={20} />
+              "Search"
             )}
           </button>
         </form>
 
-        <div className="modal-results">
+        <div className="modal-results" aria-live="polite">
+          {loading && <div className="empty-msg">Searching…</div>}
           {error && <div className="error-msg">{error}</div>}
           {!error && !loading && results.length === 0 && (
-            <div className="empty-msg">Enter a query to search</div>
+            <div className="empty-msg">Search OpenSubtitles by title or IMDb ID</div>
           )}
 
           <div className="results-list">
@@ -203,6 +209,7 @@ export const SearchSubtitlesModal: React.FC<SearchSubtitlesModalProps> = ({
                   key={res.IDSubtitleFile}
                   type="button"
                   className="result-item"
+                  disabled={!dlUrl}
                   onClick={() => {
                     if (!dlUrl) return;
                     onSelectSubtitle(
@@ -239,6 +246,7 @@ export const SearchSubtitlesModal: React.FC<SearchSubtitlesModalProps> = ({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.fullscreenElement ?? document.body,
   );
 };

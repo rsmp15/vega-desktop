@@ -72,7 +72,7 @@ export const Layout: React.FC = () => {
   const desktop = useCinemaHome(tvMode);
   const referenceDownloads = desktop && (location.pathname === "/downloads" || location.pathname.startsWith("/downloads/series/"));
   const cinemaHome = desktop && isHomePage && !new URLSearchParams(location.search).get("q");
-  const matchedPane = desktop && (isHomePage || referenceDownloads || ["/search", "/watchlist", "/extensions", "/settings"].includes(location.pathname));
+  const matchedPane = desktop && (isHomePage || isContentPage || location.pathname.startsWith("/settings/") || referenceDownloads || ["/search", "/watchlist", "/extensions", "/settings"].includes(location.pathname));
   const needsTopPadding = !isHomePage && !isContentPage;
   const heroAccent = !tvMode && homeAmbience && /^#[0-9a-f]{6}$/i.test(homeAmbience) ? homeAmbience : undefined;
 

@@ -86,6 +86,8 @@ export function ProviderEpisodes({
   return (
     <EpisodePicker
       {...props}
+      movieTitle={props.movieTitle && (alternate ? info?.title || title : title)}
+      onSubtitles={alternate ? undefined : props.onSubtitles}
       key={JSON.stringify([provider, link, index, !!origin])}
       providerFilter={
         <div>
@@ -128,7 +130,7 @@ export function ProviderEpisodes({
             </label>
             {link && (
               <label>
-                Season
+                {props.movieTitle ? "Version" : "Season"}
                 <select
                   value={index}
                   onChange={(e) => {
@@ -136,7 +138,7 @@ export function ProviderEpisodes({
                     setIndex(Number(e.target.value));
                   }}
                 >
-                  <option value={-1}>Choose a season</option>
+                  <option value={-1}>{props.movieTitle ? "Choose a version" : "Choose a season"}</option>
                   {info?.linkList?.map((item, i) => (
                     <option key={i} value={i}>
                       {item.title || "Group " + (i + 1)}

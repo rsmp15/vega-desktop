@@ -2315,3 +2315,51 @@ canvas.JASSUB {
   outline: none !important;
   box-shadow: none !important;
 }
+
+.playback-cue {
+  position: absolute;
+  z-index: 55;
+  pointer-events: none;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  color: white;
+  background: #0009;
+}
+.playback-cue[data-action="rewind"] { left: 20%; }
+.playback-cue[data-action="forward"] { left: 80%; }
+@media (prefers-reduced-motion: no-preference) {
+  .playback-cue { animation: playback-cue-out 600ms ease-out both; }
+  @keyframes playback-cue-out {
+    from { scale: .86; }
+    30% { scale: 1; opacity: 1; }
+    to { scale: 1.14; opacity: 0; }
+  }
+}
+
+.player-shade, .level-hud { position: absolute; pointer-events: none; }
+.player-shade { inset: 0; background: black; opacity: 0; z-index: 2; }
+.level-hud {
+  top: 50%; left: 6%; translate: 0 -50%; z-index: 110;
+  display: grid; justify-items: center; gap: 9px;
+  font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums;
+  color: white; text-shadow: 0 1px 5px #000;
+}
+.level-hud[aria-label="Volume"] { left: auto; right: 6%; }
+.level-track {
+  position: relative; width: 48px; height: clamp(96px, 27vh, 200px);
+  overflow: hidden; border-radius: 28px; background: #19191dbd;
+  backdrop-filter: blur(18px); box-shadow: inset 0 0 0 1px #ffffff26, 0 6px 26px #0003;
+}
+.level-track span { position: absolute; inset: auto 0 0; background: white; }
+.level-track svg { position: absolute; left: 12px; bottom: 14px; width: 24px; height: 24px; mix-blend-mode: difference; }
+@media (prefers-reduced-motion: no-preference) {
+  .level-track span { transition: height 70ms linear; }
+  .level-hud { animation: level-in calc(160ms * var(--motion, 1)) ease-out; }
+}
+@keyframes level-in { from { opacity: 0; scale: .9; } }

@@ -1,3 +1,5 @@
+import { PlayerLevels } from "./PlayerLevels";
+import { MdReplay10, MdForward10 } from "react-icons/md";
 import React, {
   useEffect,
   useState,
@@ -54,6 +56,7 @@ import {
   LuExternalLink as ExternalLink,
   LuList as ListIcon,
   LuPlay as Play,
+  LuPause as Pause,
   LuServer as Server,
   LuX as CloseIcon,
 } from "react-icons/lu";
@@ -1420,10 +1423,33 @@ const DesktopPlayer: React.FC<any> = ({
       ),
     [state.poster?.background, state.poster?.poster],
   );
-  const handleMediaSeekRelative = useCallback(
-    (offset: number) => mpv.seek(offset, "relative"),
-    [mpv.seek],
-  );
+  const mpvRef = useRef(mpv);
+  mpvRef.current = mpv;
+  type Cue = "play" | "pause" | "rewind" | "forward";
+  const [cue, setCue] = useState<{action: Cue; key: number} | null>(null);
+  const clickTimer = useRef<number | undefined>(undefined);
+  const cueTimer = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    setCue(null);
+    return () => {
+      window.clearTimeout(clickTimer.current);
+      window.clearTimeout(cueTimer.current);
+      clickTimer.current = undefined;
+    };
+  }, [selectedStream?.link]);
+  const flash = useCallback((action: Cue) => {
+    window.clearTimeout(cueTimer.current);
+    setCue({action, key: performance.now()});
+    cueTimer.current = window.setTimeout(() => setCue(null), 600);
+  }, []);
+  const togglePlayback = useCallback(() => {
+    flash(mpvRef.current.isPaused ? "play" : "pause");
+    return mpvRef.current.togglePause();
+  }, [flash]);
+  const handleMediaSeekRelative = useCallback((offset: number) => {
+    if (Math.abs(offset) === 10) flash(offset > 0 ? "forward" : "rewind");
+    return mpvRef.current.seek(offset, "relative");
+  }, [flash]);
 
   useMediaSession({
     enabled: mpv.isInitialized && Boolean(selectedStream?.link),
@@ -1439,7 +1465,7 @@ const DesktopPlayer: React.FC<any> = ({
     currentTime: mpv.currentTime,
     duration: mpv.duration,
     playbackRate,
-    onTogglePause: mpv.togglePause,
+    onTogglePause: togglePlayback,
     onSeek: mpv.seek,
     onSeekRelative: handleMediaSeekRelative,
     onNext:
@@ -1845,7 +1871,7 @@ const DesktopPlayer: React.FC<any> = ({
     if (controlsTimerRef.current) clearTimeout(controlsTimerRef.current);
     controlsTimerRef.current = null;
     if (mpv.playbackError || playerMenuOpenRef.current) return;
-    controlsTimerRef.current = window.setTimeout(hideControls, 3500);
+    controlsTimerRef.current = window.setTimeout(hideControls, 1500);
   }, [hideControls, mpv.playbackError]);
 
   useEffect(() => {
@@ -1897,7 +1923,7 @@ const DesktopPlayer: React.FC<any> = ({
     else scheduleHide();
   }, [scheduleHide]);
 
-  const handleBackgroundClick = useCallback(() => {
+  const toggleControls = useCallback(() => {
     if (showControls) {
       setShowControls(false);
       if (controlsTimerRef.current) clearTimeout(controlsTimerRef.current);
@@ -2119,8 +2145,34 @@ const DesktopPlayer: React.FC<any> = ({
     });
   }, [mpv]);
 
-  const mpvRef = useRef(mpv);
-  mpvRef.current = mpv;
+
+  const handleBackgroundClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (tvMode || isPip || playerMenuOpenRef.current || mpv.playbackError) {
+      toggleControls();
+      return;
+    }
+    if (event.target instanceof Element && event.target.closest(".player-top-bar, .player-bottom-bar, button, [role=button]")) return;
+    if (clickTimer.current !== undefined) {
+      window.clearTimeout(clickTimer.current);
+      clickTimer.current = undefined;
+      const rect = event.currentTarget.getBoundingClientRect();
+      const x = (event.clientX - rect.left) / rect.width;
+      const live = selectedStream?.isLive || mpv.isLive;
+      if ((x < 0.33 || x > 0.67) && (!live || mpv.isSeekable) && !settingsStorage.hideSeekButtons()) {
+        handleMediaSeekRelative(x < 0.33 ? -10 : 10);
+        revealControls();
+      } else {
+        void toggleFullscreen();
+      }
+      return;
+    }
+    clickTimer.current = window.setTimeout(() => {
+      clickTimer.current = undefined;
+      togglePlayback();
+      revealControls();
+    }, 240);
+  };
+
   const isFullscreenRef = useRef(isFullscreen);
   isFullscreenRef.current = isFullscreen;
   const showControlsRef = useRef(showControls);
@@ -2147,25 +2199,6 @@ const DesktopPlayer: React.FC<any> = ({
     import("@noriginmedia/norigin-spatial-navigation-core")
       .then(({ resume }) => resume())
       .catch(() => { });
-
-    const handleWheel = (e: WheelEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (
-        target?.closest(
-          ".inline-menu, .inline-menu-container, .player-shortcuts-overlay, .player-shortcuts-dialog, .search-subtitles-modal, .search-subtitles-container, .player-episode-sidebar, .player-episode-sidebar-list, [data-prevent-wheel-volume]",
-        )
-      ) {
-        return;
-      }
-      revealControls();
-      const currentVol = mpvRef.current.volume;
-      const newVol =
-        e.deltaY < 0
-          ? Math.min(200, currentVol + 5)
-          : Math.max(0, currentVol - 5);
-      mpvRef.current.setVolumeLevel(newVol);
-      toast(`Volume: ${Math.round(newVol)}%`);
-    };
 
     const onMouseMoveEvent = () => revealControls();
     // Background taps toggle controls on click. Revealing on touchstart first
@@ -2204,33 +2237,31 @@ const DesktopPlayer: React.FC<any> = ({
       // Remote media keys
       if (key === "mediaplaypause") {
         e.preventDefault();
-        mpvRef.current.togglePause();
+        togglePlayback();
         revealControls();
         return;
       }
       if (key === "mediaplay") {
         e.preventDefault();
-        if (mpvRef.current.isPaused) mpvRef.current.togglePause();
+        if (mpvRef.current.isPaused) togglePlayback();
         revealControls();
         return;
       }
       if (key === "mediapause") {
         e.preventDefault();
-        if (!mpvRef.current.isPaused) mpvRef.current.togglePause();
+        if (!mpvRef.current.isPaused) togglePlayback();
         revealControls();
         return;
       }
       if (key === "mediafastforward") {
         e.preventDefault();
-        mpvRef.current.seek(10, "relative");
-        toast("+10s");
+        handleMediaSeekRelative(10);
         revealControls();
         return;
       }
       if (key === "mediarewind") {
         e.preventDefault();
-        mpvRef.current.seek(-10, "relative");
-        toast("-10s");
+        handleMediaSeekRelative(-10);
         revealControls();
         return;
       }
@@ -2275,7 +2306,7 @@ const DesktopPlayer: React.FC<any> = ({
           if (target?.tagName === "BUTTON") {
             target.blur();
           }
-          mpvRef.current.togglePause();
+          togglePlayback();
           revealControls();
           break;
         }
@@ -2283,8 +2314,7 @@ const DesktopPlayer: React.FC<any> = ({
         case "j": {
           if (tvMode && showControlsRef.current && key === "arrowleft") break;
           e.preventDefault();
-          mpvRef.current.seek(-10, "relative");
-          toast("-10s");
+          handleMediaSeekRelative(-10);
           revealControls();
           break;
         }
@@ -2292,8 +2322,7 @@ const DesktopPlayer: React.FC<any> = ({
         case "l": {
           if (tvMode && showControlsRef.current && key === "arrowright") break;
           e.preventDefault();
-          mpvRef.current.seek(10, "relative");
-          toast("+10s");
+          handleMediaSeekRelative(10);
           revealControls();
           break;
         }
@@ -2320,7 +2349,7 @@ const DesktopPlayer: React.FC<any> = ({
         case "enter": {
           if (!showControlsRef.current) {
             e.preventDefault();
-            mpvRef.current.togglePause();
+            togglePlayback();
             revealControls();
           }
           break;
@@ -2521,12 +2550,10 @@ const DesktopPlayer: React.FC<any> = ({
     };
 
     window.addEventListener("keydown", onKey, true);
-    window.addEventListener("wheel", handleWheel, { passive: true });
     window.addEventListener("mousemove", onMouseMoveEvent);
     window.addEventListener("touchstart", onTouch);
     return () => {
       window.removeEventListener("keydown", onKey, true);
-      window.removeEventListener("wheel", handleWheel);
       window.removeEventListener("mousemove", onMouseMoveEvent);
       window.removeEventListener("touchstart", onTouch);
     };
@@ -2569,10 +2596,11 @@ const DesktopPlayer: React.FC<any> = ({
       onClick={(event) => {
         if (event.target === event.currentTarget ||
           (event.target instanceof Element && event.target.closest(".player-video-wrapper"))) {
-          handleBackgroundClick();
+          handleBackgroundClick(event);
         }
       }}
       onDoubleClick={(event) => {
+        if (!tvMode && !isPip) return;
         if (event.target === event.currentTarget ||
           (event.target instanceof Element && event.target.closest(".player-video-wrapper"))) {
           void toggleFullscreen();
@@ -2585,6 +2613,15 @@ const DesktopPlayer: React.FC<any> = ({
       }}
       {...(isPip ? { "data-tauri-drag-region": true } : {})}
     >
+      {!isPip && <PlayerLevels engine={mpvRef} native={useMpvEngine} />}
+      {cue && !tvMode && !isPip && (
+        <div key={cue.key} className="playback-cue" data-action={cue.action} aria-hidden="true">
+          {cue.action === "play" && <Play size={30} fill="currentColor" />}
+          {cue.action === "pause" && <Pause size={30} fill="currentColor" />}
+          {cue.action === "rewind" && <MdReplay10 size={34} />}
+          {cue.action === "forward" && <MdForward10 size={34} />}
+        </div>
+      )}
       {surfaceAmbientActive && (
         <AmbientBackground
           videoRef={surface}
@@ -2737,7 +2774,7 @@ const DesktopPlayer: React.FC<any> = ({
           showNextEpisode={showNextBtn}
           onBack={() => navigate(-1)}
           onTogglePause={() => {
-            mpv.togglePause();
+            togglePlayback();
             revealControls();
           }}
           onSeek={(t) => {

@@ -169,6 +169,7 @@ export const PostCardItem = memo(function PostCardItem({
   return (
     <div
       ref={cardRef as any}
+      data-motion-link={post.link}
       className={cn(
         "post-card",
         isLandscape && "post-card-landscape",

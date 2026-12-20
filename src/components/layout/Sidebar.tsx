@@ -1,10 +1,6 @@
+import {useSlidingIndicator} from "../../lib/motion";
 import {useBrowserDownloads} from "../../lib/zustand/browserDownloads";
 import {useDownloadStore,isVideoDownloadItem} from "../../lib/zustand/downloadStore";
-function RunningBadge(){
- const browserCount = useBrowserDownloads(items=>items.filter(item=>item.status==="running").length);
- const count=browserCount + useDownloadStore(state=>Object.values(state.downloads).filter(item=>item.status==="downloading" && isVideoDownloadItem(item)).length);
- return count ? <strong className="running-badge" aria-label={count+" running downloads"}>{count}</strong> : null;
-}
 import { isWebBrowser } from "../../platform/deviceLayout";
 import React from "react";
 import {supportsMediaDownloads} from "../../platform/host";
@@ -35,6 +31,23 @@ type NavigationDestinationConfig = {
   icon: AnimatedNavIconName;
   focusKey?: string;
 };
+
+function RunningBadge() {
+  const browserCount = useBrowserDownloads(items =>
+    items.filter(item => item.status === "running").length
+  );
+  const desktopCount = useDownloadStore(state =>
+    Object.values(state.downloads).filter(item =>
+      (item.status === "downloading" || item.status === "queued") && isVideoDownloadItem(item)
+    ).length
+  );
+  const count = browserCount + desktopCount;
+  return count ? (
+    <strong className="running-badge" aria-label={count + " active or queued downloads"}>
+      {count}
+    </strong>
+  ) : null;
+}
 
 type NavigationRoot = "/" | "/search" | "/watchlist" | "/downloads" | "/extensions" | "/settings";
 
@@ -112,6 +125,7 @@ export const Sidebar: React.FC = () => {
     preferredChildFocusKey: "SIDEBAR_HOME",
   });
   const currentRoot = getNavigationRoot(location.pathname);
+  useSlidingIndicator(".sidebar .nav-item.active .nav-indicator", currentRoot);
   const currentRoute = `${location.pathname}${location.search}${location.hash}`;
   const [lastRoutes, setLastRoutes] = React.useState<Partial<Record<NavigationRoot, string>>>({});
 

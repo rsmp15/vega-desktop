@@ -125,7 +125,7 @@
   cursor: pointer;
 }
 .feature-stage-full .hero-save:hover:not([aria-disabled="true"]) { background: #444852; }
-.feature-stage-full .hero-save[aria-disabled="true"] { border-color: #9aa4b4; cursor: default; }
+.feature-stage-full .hero-save[aria-pressed="true"] { border-color: #9aa4b4; }
 .feature-stage-full .hero-save:focus-visible { outline: 2px solid #dbeaff; outline-offset: 3px; }
 
 

@@ -25,7 +25,7 @@ import { ResumeButton, type ResumeTarget } from "../components/content/ResumeBut
 import {LocalResumeButton} from '../components/content/LocalResumeButton';
 import { LibraryCollectionDialog } from "../components/library/LibraryCollectionDialog";
 import { SeasonSelector } from "../components/content/SeasonSelector";
-import { DownloadServerDialog } from "../components/DownloadServerDialog";
+import { DownloadFiles } from "../components/DownloadFiles";
 import { FocusableButton } from "../components/layout/FocusableButton";
 import { Skeleton } from "../components/ui/skeleton";
 import { useArtworkPalette, useArtworkPaletteReady } from "../lib/hooks/useArtworkPalette";
@@ -259,7 +259,8 @@ export const MetaPage: React.FC = () => {
   const [dialogEpisodeTitle, setDialogEpisodeTitle] = useState("");
   const [dialogContext, setDialogContext] = useState<DialogContext | null>(null);
   const [dialogError, setDialogError] = useState<string | null>(null);
-  const [isDownloadDialogOpen, setIsDownloadDialogOpen] = useState(false);
+  const [filesVisible, setFilesVisible] = useState(false);
+  const [subtitlesFirst, setSubtitlesFirst] = useState(false);
   const [isDialogLoading, setIsDialogLoading] = useState(false);
   const [extractingId, setExtractingId] = useState<string | null>(null);
   const [episodesProgress, setEpisodesProgress] = useState<Record<string, { position: number; duration: number }>>({});
@@ -267,6 +268,7 @@ export const MetaPage: React.FC = () => {
   const [episodeSearch, setEpisodeSearch] = useState("");
   const [selectedEpisodes, setSelectedEpisodes] = useState<Set<string>>(new Set());
   const [selectingEpisodes, setSelectingEpisodes] = useState(false);
+  const [moviePicker, setMoviePicker] = useState<{link: string; subtitles: (stream?: Stream) => void} | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [webLinks, setWebLinks] = useState<{title: string; url: string}[]>([]);
   const [batchProgress, setBatchProgress] = useState<string | null>(null);
@@ -283,6 +285,7 @@ export const MetaPage: React.FC = () => {
 
   useEffect(() => {
     setPickerOpen(false);
+    setMoviePicker(null);
     setWebLinks([]);
     setSelectedEpisodes(new Set());
     setSelectingEpisodes(false);
@@ -507,12 +510,14 @@ export const MetaPage: React.FC = () => {
     if (localTitle) {setCollectionPickerOpen(true); return;}
     // With one category, save to it or remove directly. With none or several,
     // ask where to save.
-    if (!onlyCollectionId) setCollectionPickerOpen(true);
-    else if (isInWatchList) removeItem(link);
-    else
-      setItemCollections({ title, poster: posterImage, link, provider: activeProviderValue }, [
-        onlyCollectionId,
-      ]);
+    if (!onlyCollectionId) { setCollectionPickerOpen(true); return; }
+    try {
+      if (isInWatchList) removeItem(link);
+      else setItemCollections({ title, poster: posterImage, link, provider: activeProviderValue }, [onlyCollectionId]);
+      toast({type: "success", title: isInWatchList ? "Removed from Library" : "Saved to Library", message: title});
+    } catch {
+      toast({type: "error", title: "Could not update Library", message: title});
+    }
   };
 
   const prepareDownload = async (
@@ -522,6 +527,7 @@ export const MetaPage: React.FC = () => {
     groupTitle: string,
     exactId?: string,
     isLongPress = false,
+    subtitleSources?: Stream[],
   ) => {
     if (!canDownload) return;
     const isSingleMovie =
@@ -595,10 +601,16 @@ export const MetaPage: React.FC = () => {
       stored?.status !== "completed";
 
     if (!isQuickDownload) {
-      setIsDownloadDialogOpen(true);
+      setFilesVisible(true);
     }
 
     downloadPrepController.current?.abort();
+    if (subtitleSources) {
+      setDialogStreams(subtitleSources);
+      setIsDialogLoading(false);
+      setExtractingId(null);
+      return;
+    }
     const prepController = new AbortController();
     downloadPrepController.current = prepController;
     setIsDialogLoading(true);
@@ -617,12 +629,12 @@ export const MetaPage: React.FC = () => {
       if (validStreams.length === 0) {
         setDialogError("No downloadable streams found.");
         if (isQuickDownload) {
-          setIsDownloadDialogOpen(true);
+          setFilesVisible(true);
         }
       } else if (isQuickDownload) {
         await executeQuickDownload(newContext, validStreams[0]);
         if (prepController.signal.aborted) return;
-        setIsDownloadDialogOpen(false);
+        setFilesVisible(false);
         setDialogStreams([]);
         setDialogContext(null);
         setDialogError(null);
@@ -637,7 +649,7 @@ export const MetaPage: React.FC = () => {
           : "Failed to extract stream for download.",
       );
       if (isQuickDownload) {
-        setIsDownloadDialogOpen(true);
+        setFilesVisible(true);
       }
     } finally {
       if (downloadPrepController.current === prepController) {
@@ -698,14 +710,16 @@ export const MetaPage: React.FC = () => {
     targetContext: DialogContext,
     stream: Stream,
     signal?: AbortSignal,
+    selectedTracks = false,
   ): Promise<boolean> => {
     if (signal?.aborted) return false;
     const started = await executeDownloadVideo(targetContext, stream, signal);
     if (!started) return false;
     if (!isTauriRuntime()) return true;
 
-    if (!signal?.aborted && stream.subtitles && stream.subtitles.length > 0) {
-      const sub = stream.subtitles[0];
+    const tracks = stream.subtitles ?? [];
+    for (const sub of selectedTracks ? tracks : tracks.slice(0, 1)) {
+      if (signal?.aborted) break;
       const subId = `${targetContext.id}_subtitle_${sub.title}`;
       await addDownload({
         id: subId,
@@ -735,7 +749,7 @@ export const MetaPage: React.FC = () => {
     if (!dialogContext) return;
     const started = await executeDownloadVideo(dialogContext, stream);
     if (!started) return;
-    setIsDownloadDialogOpen(false);
+    setFilesVisible(false);
     setDialogStreams([]);
     setDialogContext(null);
     setDialogError(null);
@@ -747,7 +761,7 @@ export const MetaPage: React.FC = () => {
     if(!isTauriRuntime()){
       rememberLink(title+" - "+sub.title,sub.uri,posterImage,"subtitle");
       await openUrl(sub.uri);
-      setIsDownloadDialogOpen(false);setDialogStreams([]);setDialogContext(null);setDialogError(null);
+      setFilesVisible(false);setDialogStreams([]);setDialogContext(null);setDialogError(null);
       return;
     }
     const subLabel =
@@ -775,7 +789,7 @@ export const MetaPage: React.FC = () => {
       isSubtitle: true,
       videoType: sub.type?.includes("vtt") || sub.uri.includes(".vtt") ? "vtt" : "srt",
     });
-    setIsDownloadDialogOpen(false);
+    setFilesVisible(false);
     setDialogStreams([]);
     setDialogContext(null);
     setDialogError(null);
@@ -858,19 +872,24 @@ export const MetaPage: React.FC = () => {
           const stream = choice ? choice.streams.get(episode.link) : streams?.find(item => /^https?:\/\//i.test(item.link));
           if (!stream) { skipped++; continue; }
           if (browserDownload) {
-            rememberLink(batchTitle+" - "+(episode.title || "Episode "+(sourceIndex+1)),stream.link,origin ? origin.info.poster || origin.info.image : posterImage,stream.type);
-            setWebLinks(previous => [...previous, { title: episode.title || "Episode " + (sourceIndex + 1), url: stream.link }]);
+            rememberLink(isSingleMovie ? batchTitle : batchTitle+" - "+(episode.title || "Episode "+(sourceIndex+1)),stream.link,origin ? origin.info.poster || origin.info.image : posterImage,stream.type);
+            setWebLinks(previous => [...previous, { title: isSingleMovie ? batchTitle : episode.title || "Episode " + (sourceIndex + 1), url: stream.link }]);
+            for (const track of choice ? stream.subtitles ?? [] : []) {
+              const label = (isSingleMovie ? "" : (episode.title || "Episode " + (sourceIndex + 1)) + " - ") + track.title + " subtitles";
+              rememberLink(batchTitle + " - " + label, track.uri, origin ? origin.info.poster || origin.info.image : posterImage, "subtitle");
+              setWebLinks(previous => [...previous, {title: label, url: track.uri}]);
+            }
           } else if (action === "copy") links.push(stream.link);
           else {
             const started = await executeQuickDownload({
-              sourceProvider: origin?.provider, sourceInfo: origin?.link, id, title: `${batchTitle} S${groupTitle} E${sourceIndex + 1}`,
+              sourceProvider: origin?.provider, sourceInfo: origin?.link, id, title: isSingleMovie ? batchTitle : `${batchTitle} S${groupTitle} E${sourceIndex + 1}`,
               poster: origin ? origin.info.poster || origin.info.image : posterImage, background: origin ? undefined : bgImage, synopsis: origin ? origin.info.synopsis : description,
               showName: batchTitle, episodeName: episode.title, seasonTitle: groupTitle,
               episodeIndex: sourceIndex, type: (origin?.type ?? rowType) as "movie" | "series",
               imdbId: origin ? origin.info.imdbId : info.imdbId || meta?.imdbId, sourceLink: episode.link,
               skip: (episode as any).skip || (episode as any).skips ||
                 (batchSeason as any)?.skip || (batchSeason as any)?.skips,
-            }, stream, controller.signal);
+            }, stream, controller.signal, !!choice);
             if (!started) {
               skipped += selected.length - index;
               break;
@@ -996,7 +1015,6 @@ export const MetaPage: React.FC = () => {
 
   const singleMovie = !localTitle && rowType !== "series" && rows.length === 1 &&
     !selectingEpisodes && !episodeSearch && !resumeButton;
-  const inHero = desktop && singleMovie;
   const availableLinks = localTitle ? <LocalSeasonList title={localTitle} themeStyle={paletteStyle} /> : <section className="content-episodes-section" aria-label="Available links">
     {/* Without the search field, the sort button sits beside the season picker. */}
     <div className="season-row">
@@ -1158,6 +1176,7 @@ export const MetaPage: React.FC = () => {
               watched={isEpisodeWatched}
               download={storedDownload}
               hideDownload={!canDownload}
+              movieDownload={desktop && rowType !== "series"}
               hasDownloadedSubtitles={hasDownloadedSubtitles}
               extracting={extractingId === id}
               selecting={selectingEpisodes}
@@ -1192,8 +1211,21 @@ export const MetaPage: React.FC = () => {
                 } else play(playableRows, playIndex, rowType);
               }}
               onDownload={(e) => {
-                const isLongPress = Boolean(e?.ctrlKey || e?.metaKey);
-                void prepareDownload(episode, sourceIndex, rowType, groupTitle, id, isLongPress);
+                if (desktop && rowType !== "series" && !storedDownload && !hasDownloadedSubtitles) {
+                  setMoviePicker({link: episode.link, subtitles: (stream) => {
+                    setPickerOpen(false);
+                    setMoviePicker(null);
+                    setSubtitlesFirst(true);
+                    void prepareDownload(episode, sourceIndex, rowType, groupTitle, id, true, stream ? [stream] : []);
+                  }});
+                  setBatchResult("");
+                  setWebLinks([]);
+                  setPickerOpen(true);
+                  return;
+                }
+                setSubtitlesFirst(false);
+                const showOptions = (desktop && rowType !== "series") || Boolean(e?.ctrlKey || e?.metaKey);
+                void prepareDownload(episode, sourceIndex, rowType, groupTitle, id, showOptions);
               }}
               onDeleteDownload={() => void cancelDownload(storedDownloadId)}
               onShowDetails={episode.description?.trim() ? () => setEpisodeDetails({
@@ -1219,7 +1251,7 @@ export const MetaPage: React.FC = () => {
       onOpenWeb={webUrl ? () => void openUrl(webUrl) : undefined}
       onOpenStory={info.tmdbId || info.imdbId ? () => setStoryOpen(true) : undefined}
       onOpenTrailer={trailerUrl ? () => void openUrl(trailerUrl) : undefined}
-      primaryAction={inHero ? <div className="hero-source" data-single-movie>{availableLinks}</div> : resumeButton}
+      primaryAction={resumeButton}
     />
   );
 
@@ -1245,29 +1277,18 @@ export const MetaPage: React.FC = () => {
 
         <div
           className="content-detail-inner"
-          data-single-movie={(!desktop && singleMovie) || undefined}
+          data-single-movie={singleMovie || undefined}
         >
           {!isPortrait && !desktop && overview}
 
-          {!inHero && availableLinks}
-          {desktop && <DesktopExtras story={story} title={title} description={description}
-            year={year} provider={providerName} artwork={bgImage} trailer={trailerUrl}
-            runtime={meta?.runtime || info.runtime} />}
-        </div>
-
-        {pickerOpen && <ProviderEpisodes active={activeProviderValue} providers={installedProviders} title={title} episodes={chronologicalRows}
-          lookup={(episode,signal)=>providerManager.getStream({
-            link:episode.link, type:rowType, providerValue:activeProviderValue, isDownload:true, signal,
-          })}
-          onReset={()=>{setWebLinks([]);setBatchResult("");}} progress={batchProgress}
-          result={batchResult} links={webLinks} onStart={(choice,origin) => void runSelectedEpisodes("download", choice,origin)}
-          onCancel={() => batchController.current?.abort()} onClose={() => { setPickerOpen(false); setWebLinks([]); }} />}
-        <DownloadServerDialog
-          isOpen={isDownloadDialogOpen}
+          {availableLinks}
+          {filesVisible && !pickerOpen && <DownloadFiles
+          subtitlesFirst={subtitlesFirst}
           onClose={() => {
+            setSubtitlesFirst(false);
             downloadPrepController.current?.abort();
             downloadPrepController.current = null;
-            setIsDownloadDialogOpen(false);
+            setFilesVisible(false);
             setDialogStreams([]);
             setDialogContext(null);
             setDialogError(null);
@@ -1300,14 +1321,29 @@ export const MetaPage: React.FC = () => {
           onDelete={() => {
             if (dialogContext?.downloadId) {
               void cancelDownload(dialogContext.downloadId);
-              setIsDownloadDialogOpen(false);
+              setFilesVisible(false);
               setDialogStreams([]);
               setDialogContext(null);
               setDialogError(null);
               setIsDialogLoading(false);
             }
           }}
-        />
+        />}
+          {desktop && <DesktopExtras story={story} title={title} description={description}
+            year={year} provider={providerName} artwork={bgImage} trailer={trailerUrl}
+            runtime={meta?.runtime || info.runtime} />}
+        </div>
+
+        {pickerOpen && <ProviderEpisodes active={activeProviderValue} providers={installedProviders} title={title}
+          movieTitle={moviePicker ? title : undefined}
+          onSubtitles={moviePicker?.subtitles}
+          episodes={moviePicker ? chronologicalRows.filter(ep => ep.link === moviePicker.link) : chronologicalRows}
+          lookup={(episode,signal)=>providerManager.getStream({
+            link:episode.link, type:rowType, providerValue:activeProviderValue, isDownload:true, signal,
+          })}
+          onReset={()=>{setWebLinks([]);setBatchResult("");}} progress={batchProgress}
+          result={batchResult} links={webLinks} onStart={(choice,origin) => void runSelectedEpisodes("download", choice,origin)}
+          onCancel={() => batchController.current?.abort()} onClose={() => { setPickerOpen(false); setMoviePicker(null); setWebLinks([]); }} />}
         <EpisodeDetailsDialog
           details={episodeDetails}
           onClose={() => setEpisodeDetails(null)}

@@ -1,0 +1,68 @@
+/* Motion presets scale time, leaving hit targets and layout unchanged. */
+:root { --motion: 1; --glide: cubic-bezier(.2,.75,.2,1); }
+.sidebar .sidebar-nav .nav-item { overflow: visible; }
+.library-chips .library-chip { position: relative; isolation: isolate; }
+.library-chips .library-chip.selected { background: transparent; }
+.library-indicator { position: absolute; inset: 0; border-radius: inherit; z-index: -1; pointer-events: none; }
+.selected > .library-indicator { background: var(--on-surface); }
+.transfer-done {
+  position: fixed; translate: -50% -50%; z-index: 20; pointer-events: none;
+  display: grid; place-items: center; border-radius: 50%; width: 22px; height: 22px;
+  color: #102118; background: #88e6ae; font: bold 15px system-ui;
+}
+.transfer-ring { rotate: -90deg; fill: none; stroke: currentColor; stroke-width: 2; }
+.transfer-ring circle { transition: stroke-dashoffset calc(500ms * var(--motion)) ease; }
+.episode-picker[open] { animation: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-slide.arriving .hero-background { animation: feature-zoom calc(850ms * var(--motion)) var(--glide); }
+  .hero-slide-copy .hero-description { animation: copy-lift calc(520ms * var(--motion)) var(--glide) calc(150ms * var(--motion)) backwards; }
+  .hero-dots .hero-dot { transition-duration: calc(380ms * var(--motion)); }
+  .hero-save[aria-pressed=true] svg, .save-action.active svg, .episode-action-button.watched-active svg {
+    animation: save-turn calc(350ms * var(--motion)) var(--glide);
+  }
+  .episode-action-button.completed svg { animation: check-in calc(500ms * var(--motion)) var(--glide); }
+  .episode-action-button.completed svg path { animation: check-draw calc(500ms * var(--motion)) ease-out; }
+  .option-group .accordion__panel {
+    transition: height calc(400ms * var(--motion)) var(--glide);
+    overflow: hidden;
+  }
+  .option-group .accordion__panel[aria-hidden=false] { animation: copy-lift calc(400ms * var(--motion)) var(--glide); }
+  .option-group button[aria-expanded] svg { transition: transform calc(400ms * var(--motion)) var(--glide); }
+  .search-page-form-inner, .rail-search, .episode-search-field {
+    transition: scale calc(400ms * var(--motion)) var(--glide), box-shadow calc(400ms * var(--motion)) ease;
+  }
+  .search-page-form-inner:focus-within, .rail-search:focus-within, .episode-search-field:focus-within {
+    scale: 1.02;
+    box-shadow: 0 0 0 1px #ffffff38, 0 8px 28px #0003;
+  }
+}
+@keyframes feature-zoom { from { scale: 1.055; } }
+@keyframes copy-lift { from { opacity: 0; translate: 0 8px; } }
+@keyframes save-turn {
+  from { rotate: -90deg; scale: .65; }
+  65% { rotate: 7deg; scale: 1.18; }
+}
+@keyframes check-in {
+  from { scale: .75; box-shadow: 0 0 0 2px currentColor; border-radius: 50%; }
+  60% { scale: 1.12; box-shadow: 0 0 0 1px transparent; border-radius: 50%; }
+}
+@keyframes check-draw { from { stroke-dasharray: 24; stroke-dashoffset: 24; } to { stroke-dasharray: 24; stroke-dashoffset: 0; } }
+
+/* Keep completion events for components that unmount after animationend. */
+html[data-motion=Off] body :not(.spin,.spinner,.loading-spinner),
+html[data-motion=Off] body *::before, html[data-motion=Off] body *::after {
+  animation-duration: 1ms !important;
+  animation-delay: 0ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0ms !important;
+  scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .layout-root *, .layout-root *::before, .layout-root *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}

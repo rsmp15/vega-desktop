@@ -25,7 +25,7 @@ test(downloadOnly ? 'browser downloads open the selected source in a new tab wit
   test.skip(!existsSync(ffmpeg), 'Existing desktop fixture tool is required to generate a synthetic test video.');
   const videoPath = testInfo.outputPath('synthetic.mp4');
   mkdirSync(path.dirname(videoPath), {recursive: true});
-  const fixture = spawnSync(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=320x180:rate=24', '-t', '8', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', videoPath], {encoding: 'utf8'});
+  const fixture = spawnSync(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=320x180:rate=24', '-t', '30', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', videoPath], {encoding: 'utf8'});
   expect(fixture.status, fixture.stderr).toBe(0);
   const errors = []; page.on('pageerror', error => errors.push(error.message));
   const reached = new Set();
@@ -42,7 +42,18 @@ test(downloadOnly ? 'browser downloads open the selected source in a new tab wit
     else if (path === '/api/episodes') value = [{title: 'Episode 1: Browser Playback', link: `${base}/episode/1`, type: 'series'}];
     else if (path === '/api/stream') value = [{server: 'Browser fixture', type: 'mp4', link: `${base}/video.mp4`}];
     else if (path === '/video.mp4') {
-      await route.fulfill({contentType: 'video/mp4', headers: {'Access-Control-Allow-Origin': '*'}, body: readFileSync(videoPath)}); return;
+      const bytes = readFileSync(videoPath);
+      const range = /^bytes=(\d+)-(\d*)/.exec(route.request().headers().range || "");
+      const start = Number(range?.[1] || 0);
+      const end = Math.min(bytes.length - 1, Number(range?.[2] || bytes.length - 1));
+      await route.fulfill({
+        status: range ? 206 : 200,
+        contentType: "video/mp4",
+        headers: {"Access-Control-Allow-Origin":"*", "Accept-Ranges":"bytes",
+          ...(range ? {"Content-Range":`bytes ${start}-${end}/${bytes.length}`} : {})},
+        body: bytes.subarray(start,end+1)
+      });
+      return;
     } else if (path === '/poster.svg') {
       await route.fulfill({contentType: 'image/svg+xml', headers: {'Access-Control-Allow-Origin': '*'}, body: '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="180"><rect width="120" height="180" fill="#456"/></svg>'}); return;
     } else {await route.fulfill({status: 404, headers: {'Access-Control-Allow-Origin': '*'}, body: 'No fixture video'}); return;}
@@ -57,9 +68,9 @@ test(downloadOnly ? 'browser downloads open the selected source in a new tab wit
   await sourceDialog.getByRole('button', {name: 'Add source', exact: true}).click();
   await expect(page.getByText('Browser Test Provider', {exact: true})).toBeVisible();
   // Adding a source lists providers but must not install them.
-  await expect(page.getByRole('button', {name:'Install', exact:true})).toHaveCount(1);
+  await expect(page.getByRole('button', {name:'Install Browser Test Provider', exact:true})).toHaveCount(1);
   await expect(page.getByText('In use', {exact:true})).toHaveCount(0);
-  await page.getByRole('button', {name: 'Install', exact: true}).click();
+  await page.getByRole('button', {name: 'Install Browser Test Provider', exact: true}).click();
   await expect(page.getByText('In use', {exact: true})).toBeVisible();
   await page.getByRole('navigation', {name: 'Main navigation'}).getByRole('button', {name: 'Home', exact: true}).click();
   await expect(page.getByRole('button', {name: 'Open Browser Test Series', exact: true}).first()).toBeVisible({timeout: 15_000});
@@ -69,26 +80,72 @@ test(downloadOnly ? 'browser downloads open the selected source in a new tab wit
   const episode = page.locator('.content-episode-row').filter({hasText: 'Episode 1: Browser Playback'});
   await expect(episode).toBeVisible();
   await expect(episode.locator('.content-episode-download')).toHaveCount(1);
-  await page.evaluate(()=>{
-    window.originalOpen=window.open;window.openedDownloads=[];
-    window.open=(...args)=>{window.openedDownloads.push(args);return null;};
-  });
-  await episode.getByTitle('Download (Ctrl+Click to choose server)',{exact:true}).click();
-  await expect(page.getByRole('heading',{name:'Choose a download source',exact:true})).toBeVisible();
-  await page.locator('.download-dialog-content .stream-item').filter({hasText:'Browser fixture'}).click();
-  await expect.poll(()=>page.evaluate(()=>window.openedDownloads)).toEqual([[`${base}/video.mp4`,'_blank','noopener,noreferrer']]);
-  expect(await page.evaluate(()=>{
-    window.open=window.originalOpen;
-    const persisted=JSON.parse(localStorage.getItem('vega-downloads-storage')||'null');
-    return Object.keys(persisted?.state?.downloads||{});
-  })).toEqual([]);
-  if(downloadOnly){expect(errors).toEqual([]);return;}
+  if (downloadOnly) {
+    await page.evaluate(()=>{
+      window.originalOpen=window.open;window.openedDownloads=[];
+      window.open=(...args)=>{window.openedDownloads.push(args);return null;};
+    });
+    await episode.locator('.content-episode-download .episode-action-button').click({modifiers:['Control']});
+    await page.locator('.download-files').getByText(/Browser fixture/).click();
+    await expect.poll(()=>page.evaluate(()=>window.openedDownloads)).toEqual([[`${base}/video.mp4`,'_blank','noopener,noreferrer']]);
+    expect(await page.evaluate(()=>{
+      window.open=window.originalOpen;
+      const persisted=JSON.parse(localStorage.getItem('vega-downloads-storage')||'null');
+      return Object.keys(persisted?.state?.downloads||{});
+    })).toEqual([]);
+    expect(errors).toEqual([]);
+    return;
+  }
   await episode.locator('.episode-play-area').click();
   await expect(page).toHaveURL(/\/player$/);
   await expect.poll(() => reached.has('/api/stream')).toBe(true);
   await expect(page.locator('.libmedia-surface')).toHaveCount(1);
   await expect(page.locator('.libmedia-surface canvas').first()).toBeVisible();
   await expect.poll(async () => Number((await page.locator('.timeline-time').first().textContent()).split(':').at(-1))).toBeGreaterThan(1);
+  const cue = page.locator('.playback-cue');
+  const {width, height} = page.viewportSize();
+  const light = page.getByRole("meter",{name:"Brightness"});
+  const volume = page.getByRole("meter",{name:"Volume"});
+  await page.mouse.move(width * .2, height / 2);
+  const controls = page.locator(".player-page.controls-visible");
+  await expect(controls).toHaveCount(1);
+  const shown = Date.now();
+  await expect(controls).toHaveCount(0,{timeout:2300});
+  expect(Date.now()-shown).toBeGreaterThan(1100);
+  await page.mouse.wheel(0,100);
+  await expect(light).toHaveAttribute("aria-valuenow","80");
+  await expect(page.locator(".player-shade")).toHaveCSS("opacity","0.2");
+  await expect(light).toHaveCount(0);
+  await page.mouse.move(width * .8, height / 2);
+  await page.mouse.wheel(0,100);
+  await expect(volume).toBeVisible();
+  await expect(volume).toHaveAttribute("aria-valuenow","80");
+  await expect(volume).toHaveCount(0);
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByText("Volume: 75%", {exact:true}).first()).toBeVisible();
+  for (const x of [.2,.8]) {
+    await page.locator(".player-page").evaluate((el,x)=>{
+      for(const [type,y] of [["touchstart",.6],["touchmove",.5],["touchend",0]]) {
+        const touches = y ? [0,1].map(identifier=>new Touch({identifier,target:el,clientX:innerWidth*x+identifier*10,clientY:innerHeight*y})) : [];
+        el.dispatchEvent(new TouchEvent(type,{touches,bubbles:true,cancelable:true}));
+      }
+    },x);
+    if(x===.2) await expect(light).toHaveAttribute("aria-valuenow","95");
+    else await expect(volume).toHaveAttribute("aria-valuenow","90");
+  }
+  await expect(volume).toHaveCount(0);
+  await page.mouse.move(width / 2, height / 2);
+  await expect(page.locator('.player-center-controls [role=button]')).toHaveCount(0);
+  await page.mouse.click(width / 2, height / 2);
+  await expect(cue).toHaveAttribute('data-action', 'pause');
+  await expect(cue).toHaveCount(0);
+  await page.keyboard.press('k');
+  await expect(cue).toHaveAttribute('data-action', 'play');
+  await page.mouse.dblclick(width * .8, height / 2);
+  await expect(cue).toHaveAttribute('data-action', 'forward');
+  await page.mouse.dblclick(width * .2, height / 2);
+  await expect(cue).toHaveAttribute('data-action', 'rewind');
+  await expect(cue).toHaveCount(0);
   await page.keyboard.press('f');
   await expect.poll(() => page.evaluate(() => Boolean(document.fullscreenElement))).toBe(true);
   await page.keyboard.press('f');

@@ -78,7 +78,7 @@ interface PlayerControlsProps {
   hasPrevEpisode?: boolean;
   onToggleFullscreen: () => void;
   isFullscreen: boolean;
-  onClickBackground: () => void;
+  onClickBackground: React.MouseEventHandler<HTMLDivElement>;
   audioTracks: MpvTrack[];
   subtitleTracks: MpvTrack[];
   videoTracks?: MpvTrack[];
@@ -723,7 +723,7 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
         aria-hidden={!visible}
         inert={!visible}
         onClick={onClickBackground}
-        onDoubleClick={onToggleFullscreen}
+        onDoubleClick={tvMode ? onToggleFullscreen : undefined}
       >
         <div className="controls-gradient-top" />
         <div className="controls-gradient-bottom" />
@@ -781,7 +781,7 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
           onClick={stop}
           onDoubleClick={stop}
         >
-          {showSeekButtons ? (
+          {tvMode && showSeekButtons ? (
             <FocusableButton
               className="center-btn"
               focusable={true}
@@ -798,7 +798,7 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
             <div style={{ width: 44 }} />
           )}
 
-          {!isBuffering ? (
+          {!isBuffering ? tvMode && (
             <FocusableButton
               className="center-btn play-pause"
               focusable={true}
@@ -817,7 +817,7 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
             </div>
           )}
 
-          {showSeekButtons ? (
+          {tvMode && showSeekButtons ? (
             <FocusableButton
               className="center-btn"
               focusable={true}

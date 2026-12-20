@@ -164,7 +164,12 @@ test("Downloads counts videos by live status without counting subtitles", async 
     }}));
   });
   await expect(summary).toContainText(/Completed\s*2/);
-  await expect(page.locator(".running-badge")).toHaveText("1");
+  const badge = page.locator(".sidebar .running-badge");
+  await expect(badge).toHaveText("2");
+  await expect(badge).toBeVisible();
+  await page.getByRole("button", {name: /^(Expand|Collapse) sidebar$/}).click();
+  await expect(badge).toBeVisible();
+  await expect(badge).toHaveText("2");
   await page.getByRole("tab",{name:"Downloaded",exact:true}).click();
   await expect(page.locator(".active-download-card")).toHaveCount(0);
   await expect(page.locator(".download-library-grid")).toBeVisible();
@@ -180,7 +185,7 @@ test("Downloads counts videos by live status without counting subtitles", async 
       failed:{...state.downloads.failed,status:"queued"}
     }}));
   });
-  await expect(page.locator(".running-badge")).toHaveCount(0);
+  await expect(badge).toHaveText("2"); // Both queued, neither running.
   await expect(summary).toContainText(/Completed\s*3/);
   await expect(summary).toContainText(/Failed\s*0/);
   await expect(summary).toContainText(/In progress\s*3/);

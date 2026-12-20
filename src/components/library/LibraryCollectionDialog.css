@@ -220,3 +220,77 @@
 .library-dialog .extensions-dialog-actions {
   margin-top: 20px;
 }
+
+/* Category editor shares the download sheet's surface and grabber. */
+.extensions-dialog-content.library-dialog:has(.library-editor-name) {
+  width: min(94vw, 420px);
+  max-height: 86dvh;
+  padding: 12px 18px 18px;
+  border-radius: 28px;
+  border: 1px solid #ffffff1a;
+  background: #1e1e21f2;
+  color: white;
+  backdrop-filter: blur(26px);
+  box-shadow: 0 12px 50px #0004;
+  overscroll-behavior: contain;
+
+  &::before {
+    content: "";
+    display: block;
+    width: 36px;
+    height: 4px;
+    border-radius: 4px;
+    background: #ffffff52;
+    margin: 0 auto 10px;
+  }
+
+  .extensions-dialog-header { align-items: center; margin-bottom: 16px; }
+  .extensions-dialog-header h2 { font-size: 19px; font-weight: 600; }
+  .extensions-dialog-close { width: 32px; height: 32px; border-radius: 50%; background: #ffffff14; }
+  .library-editor-name { gap: 10px; }
+  .library-name-input {
+    min-width: 0;
+    min-height: 44px;
+    border-radius: 14px;
+    padding-inline: 14px;
+    background: #ffffff14;
+    border: 1px solid transparent;
+  }
+  .library-name-input:focus-within { border-color: #69b6ff; }
+  .library-name-input input { padding: 0; min-width: 0; font-size: 15px; }
+  .option-group {
+    margin-top: 12px;
+    background: #ffffff0c;
+    padding-inline: 12px;
+    border-radius: 16px;
+  }
+  .library-icon-grid { max-height: min(24dvh, 190px); }
+  .library-icon-tab, .library-icon-choice { border-radius: 12px; }
+  .extensions-dialog-actions { justify-content: space-between; margin-top: 18px; }
+  .dialog-text-button { color: #70bbff; }
+  .dialog-primary-button {
+    min-width: 94px;
+    border-radius: 24px;
+    background: #f6f8ff;
+    color: #121316;
+  }
+  .dialog-primary-button:is([aria-disabled=true], :disabled) { opacity: .4; }
+}
+
+[data-transparency="off"] .library-dialog:has(.library-editor-name) {
+  background: #1e1e21;
+  backdrop-filter: none;
+}
+
+@media (max-width: 540px) {
+  .extensions-dialog-content.library-dialog:has(.library-editor-name) {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    transform: none;
+    border-radius: 26px 26px 0 0;
+    padding-bottom: max(18px, env(safe-area-inset-bottom));
+    animation: none;
+  }
+}

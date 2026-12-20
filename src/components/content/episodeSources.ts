@@ -4,6 +4,7 @@ export interface Source {
   stream: Stream;
   quality?: string;
   languages: string[];
+  tracks: ReturnType<typeof subtitleTracks>;
 }
 
 // Only recognize explicit metadata. Never infer language from a provider,
@@ -33,6 +34,19 @@ for (let i = 0; i < 676; i++) {
   const code = String.fromCharCode(97 + Math.floor(i / 26), 97 + (i % 26));
   const name = names?.of(code);
   if (name) known.set(name.toLowerCase(), name);
+}
+
+function subtitleTracks(stream: Stream) {
+  if (!Array.isArray(stream.subtitles)) return [];
+  return stream.subtitles.flatMap(track => {
+    const uri = track?.uri || (track as {url?: string})?.url;
+    if (!uri || !/^https?:\/\//i.test(uri)) return [];
+    const code = String(track.language ?? "").trim().toLowerCase();
+    const title = String(track.title ?? "").trim();
+    const label = known.get(code) ?? (/^[a-z]{2,3}$/.test(code) ? names?.of(code) : undefined)
+      ?? (code || title);
+    return [{...track, uri, label, title: title || label || "Subtitle"}];
+  });
 }
 
 export function describeSource(stream: Stream): Source {
@@ -86,7 +100,7 @@ export function describeSource(stream: Stream): Source {
         languages.add(name);
     }
   }
-  return { stream, quality, languages: [...languages] };
+  return { stream, quality, languages: [...languages], tracks: subtitleTracks(stream) };
 }
 
 export function matches(source: Source, quality: string, language: string) {
