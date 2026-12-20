@@ -1,3 +1,4 @@
+import {useCinemaHome} from "./useCinemaHome";
 import React, { useEffect, useLayoutEffect, useRef } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { Sidebar } from "./Sidebar";
@@ -68,12 +69,12 @@ export const Layout: React.FC = () => {
     };
   }, [tvMode, focusSelf, location.pathname, location.search]);
 
-  const windowsDesktop = isWindowsPlatform() && !tvMode;
-  const referenceDownloads = windowsDesktop && (location.pathname === "/downloads" || location.pathname.startsWith("/downloads/series/"));
-  const cinemaHome = isHomePage && !new URLSearchParams(location.search).get("q") && windowsDesktop;
-  const matchedPane = windowsDesktop && (referenceDownloads || ["/search", "/watchlist", "/extensions", "/settings"].includes(location.pathname));
+  const desktop = useCinemaHome(tvMode);
+  const referenceDownloads = desktop && (location.pathname === "/downloads" || location.pathname.startsWith("/downloads/series/"));
+  const cinemaHome = desktop && isHomePage && !new URLSearchParams(location.search).get("q");
+  const matchedPane = desktop && (isHomePage || referenceDownloads || ["/search", "/watchlist", "/extensions", "/settings"].includes(location.pathname));
   const needsTopPadding = !isHomePage && !isContentPage;
-  const heroAccent = windowsDesktop && homeAmbience && /^#[0-9a-f]{6}$/i.test(homeAmbience) ? homeAmbience : undefined;
+  const heroAccent = !tvMode && homeAmbience && /^#[0-9a-f]{6}$/i.test(homeAmbience) ? homeAmbience : undefined;
 
   return (
     <FocusContext.Provider value={focusKey}>

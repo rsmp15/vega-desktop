@@ -1,3 +1,4 @@
+import {BrowserDownloads} from "./pages/BrowserDownloads";
 import { lazy, Suspense, useEffect } from "react";
 import {isTauriRuntime} from "./platform/host";
 import {
@@ -278,7 +279,7 @@ export default function App() {
               <Route path="/search" element={<SearchPage />} />
               <Route path="/watchlist" element={<LibraryPage />} />
               <Route path="/watchlist/content/:url" element={<MetaPage />} />
-              <Route path="/downloads" element={isTauriRuntime() ? <DownloadsPage /> : <Navigate to="/watchlist" replace />} />
+              <Route path="/downloads" element={isTauriRuntime() ? <DownloadsPage /> : <BrowserDownloads />} />
               <Route
                 path="/downloads/series/:showName"
                 element={isTauriRuntime() ? <DownloadsSeriesPage /> : <Navigate to="/watchlist" replace />}

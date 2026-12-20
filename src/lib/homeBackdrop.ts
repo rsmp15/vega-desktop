@@ -22,7 +22,7 @@ export function paintHomeBackdrop(
   );
   const imageWidth = sourceWidth * scale;
   const imageHeight = sourceHeight * scale;
-  context.filter = `blur(${(28 * canvas.width) / width}px) brightness(0.7)`;
+  context.filter = `blur(${(12 * canvas.width) / width}px) brightness(0.7)`;
   context.drawImage(
     image,
     (canvas.width - imageWidth) / 2,

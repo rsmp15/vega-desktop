@@ -41,39 +41,40 @@
 
 /* Windows Home only: one full-pane carousel, not a row of competing cards. */
 .platform-windows .layout-main:has(> .layout-home-cinema) { padding-top: 32px; }
-[data-transparency] .platform-windows .layout-root .layout-content.layout-home-cinema {
-  --home-pane: var(--vega-content-pane);
-  background: var(--home-pane);
-  box-shadow: none;
-  border-radius: 12px 0 0 0;
+:is(.platform-windows,.desktop-web) .layout-home-cinema {
+  --home-pane: var(--vega-content-pane, #0c0d0f);
 }
-.platform-windows .layout-home-cinema .feature-stage-full { display: block; }
-.platform-windows .layout-home-cinema .feature-stage-full .hero-container {
+:is(.platform-windows,.desktop-web) .layout-home-cinema .feature-stage-full { display: block; }
+:is(.platform-windows,.desktop-web) .layout-home-cinema .feature-stage-full .hero-container {
   height: clamp(390px, 82dvh, 900px);
   margin-bottom: 0;
   overflow: hidden;
-  background: var(--home-pane);
+  background: transparent;
 }
-.platform-windows .layout-home-cinema .feature-stage-full .hero-vignette {
+/* Fade only the artwork layers so the dots and controls stay fully opaque. */
+:is(.platform-windows,.desktop-web) .layout-home-cinema .feature-stage-full .hero-container > :is(.hero-track,.hero-background,.hero-vignette) {
+  mask-image: linear-gradient(to bottom, black 78%, transparent);
+}
+:is(.platform-windows,.desktop-web) .layout-home-cinema .feature-stage-full .hero-vignette {
   background:
     linear-gradient(to left, var(--home-pane) 0%, rgb(12 13 15 / 92%) 9%, rgb(12 13 15 / 44%) 25%, transparent 46%),
     linear-gradient(to top, var(--home-pane) 1%, rgb(12 13 15 / 82%) 16%, transparent 60%),
     linear-gradient(to right, rgb(12 13 15 / 88%), rgb(12 13 15 / 48%) 23%, transparent 58%);
 }
-[data-transparency="on"] .platform-windows .layout-root[data-home-ambience] .layout-home-cinema .feature-stage-full .hero-vignette {
+[data-transparency="on"] :is(.platform-windows,.desktop-web) .layout-root[data-home-ambience] .layout-home-cinema .feature-stage-full .hero-vignette {
   background:
     linear-gradient(to left, var(--home-pane) 0%, rgb(12 13 15 / 92%) 9%, rgb(12 13 15 / 44%) 25%, transparent 46%),
     linear-gradient(to top, rgb(12 13 15 / 84%) 1%, rgb(12 13 15 / 58%) 24%, transparent 62%),
     linear-gradient(to right, color-mix(in srgb, var(--vega-hero-accent) 9%, #0c0d0f) 0%, rgb(12 13 15 / 48%) 23%, transparent 58%);
 }
-.platform-windows .layout-home-cinema .feature-stage-full .hero-content {
+:is(.platform-windows,.desktop-web) .layout-home-cinema .feature-stage-full .hero-content {
   width: min(68%, 660px);
   padding: 0 clamp(34px, 5vw, 76px) clamp(57px, 10vh, 106px);
   gap: 13px;
 }
-.platform-windows .layout-home-cinema .feature-stage-full .hero-poster { right: 15%; }
-.platform-windows .layout-home-cinema .feature-stage-full .hero-description { color: #d3d5d9; }
-.platform-windows .layout-home-cinema .feature-stage-full .hero-dots {
+:is(.platform-windows,.desktop-web) .layout-home-cinema .feature-stage-full .hero-poster { right: 15%; }
+:is(.platform-windows,.desktop-web) .layout-home-cinema .feature-stage-full .hero-description { color: #d3d5d9; }
+:is(.platform-windows,.desktop-web) .layout-home-cinema .feature-stage-full .hero-dots {
   position: absolute;
   bottom: 20px;
   left: 50%;
@@ -99,15 +100,15 @@
 .feature-stage-full .hero-step-prev { left: 10px; }
 .feature-stage-full .hero-step-next { right: 14px; }
 .feature-stage-full :is(.hero-step,.hero-dot):focus-visible { outline: 2px solid #dbeaff; outline-offset: 3px; }
-.platform-windows .layout-home-cinema .feature-stage-full + .sliders-section { margin-top: 18px; }
+:is(.platform-windows,.desktop-web) .layout-home-cinema .feature-stage-full + .sliders-section { margin-top: 18px; }
 @media (max-width: 760px) {
-  .platform-windows .layout-home-cinema .feature-stage-full .hero-container {
+  :is(.platform-windows,.desktop-web) .layout-home-cinema .feature-stage-full .hero-container {
     height: clamp(340px, 73dvh, 550px);
     width: calc(100% + 32px);
     margin-inline: -16px;
   }
-  .platform-windows .layout-home-cinema .feature-stage-full .hero-content { width: 94%; padding-inline: 33px; }
-  .platform-windows .layout-home-cinema .feature-stage-full .hero-description { -webkit-line-clamp: 2; }
+  :is(.platform-windows,.desktop-web) .layout-home-cinema .feature-stage-full .hero-content { width: 94%; padding-inline: 33px; }
+  :is(.platform-windows,.desktop-web) .layout-home-cinema .feature-stage-full .hero-description { -webkit-line-clamp: 2; }
   .feature-stage-full .hero-step { top: 35%; }
 }
 
@@ -126,4 +127,30 @@
 .feature-stage-full .hero-save:hover:not([aria-disabled="true"]) { background: #444852; }
 .feature-stage-full .hero-save[aria-disabled="true"] { border-color: #9aa4b4; cursor: default; }
 .feature-stage-full .hero-save:focus-visible { outline: 2px solid #dbeaff; outline-offset: 3px; }
-.feature-stage-full .hero-save-error { color: #ffdcd6; font-size: 12px; }
+
+
+.feature-stage .hero-container[data-hero-draggable] {
+  touch-action: pan-y pinch-zoom;
+  cursor: grab;
+}
+.feature-stage .hero-container[data-hero-dragging],
+.feature-stage .hero-container[data-hero-dragging] * {
+  cursor: grabbing;
+  user-select: none;
+}
+.feature-stage .hero-container[data-hero-draggable] img {
+  -webkit-user-drag: none;
+}
+
+/* Leave room for the poster beside the copy when the desktop window narrows. */
+@media (min-width:761px) and (max-width:1200px) {
+  .desktop-web .layout-home-cinema .feature-stage-full .hero-poster {
+    width: min(32%, 38dvh);
+    height: auto;
+    right: max(9%, 52px);
+  }
+  .desktop-web .layout-home-cinema .feature-stage-full .hero-container:has(.hero-poster) .hero-content {
+    width: 60%;
+    padding-inline: 54px 12px;
+  }
+}

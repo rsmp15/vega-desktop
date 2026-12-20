@@ -1,4 +1,7 @@
-import { EpisodePicker, matchesChoice, type EpisodeChoice } from "../components/content/EpisodePicker";
+import {rememberLink} from "../lib/zustand/browserDownloads";
+import {toast} from "../lib/zustand/toastStore";
+import {ProviderEpisodes,seasonRows,type DownloadOrigin} from "../components/content/ProviderEpisodes";
+import { type EpisodeChoice } from "../components/content/EpisodePicker";
 import { Download as DownloadIcon } from "../components/BitChordIcons";
 import { DesktopExtras, storyImage, useDesktopDetails } from "../components/content/DesktopExtras";
 import {ProviderMetadataDialog} from '../components/content/ProviderMetadataDialog';
@@ -73,11 +76,6 @@ const findEpisodeIndex = (rows: EpisodeIdentity[], episode?: EpisodeIdentity) =>
   return rows.findIndex((row) => episodeKeys(row).some((key) => keys.includes(key)));
 };
 
-const seasonRows = (season: Link | null, episodeList: EpisodeLink[] | undefined, fallbackType?: string) => ({
-  rows: (season?.episodesLink ? episodeList || [] : season?.directLinks || []) as EpisodeLink[],
-  type: season?.episodesLink ? "series" : season?.directLinks?.[0]?.type || fallbackType || "movie",
-});
-
 /** Watched position of an episode: its history entry, else the player's saved progress. */
 const readWatched = (entry: WatchHistoryItem, episode: EpisodeIdentity) => {
   if (
@@ -97,6 +95,8 @@ const readWatched = (entry: WatchHistoryItem, episode: EpisodeIdentity) => {
 };
 
 interface DialogContext {
+  sourceProvider?: string;
+  sourceInfo?: string;
   id: string;
   title: string;
   poster: string;
@@ -655,6 +655,7 @@ export const MetaPage: React.FC = () => {
   ): Promise<boolean> => {
     if (!canDownload) return false;
     if (!isTauriRuntime()) {
+      rememberLink(targetContext.title,stream.link,targetContext.poster,stream.type);
       await openUrl(stream.link);
       return true;
     }
@@ -677,8 +678,8 @@ export const MetaPage: React.FC = () => {
       poster: targetContext.poster,
       background: targetContext.background,
       synopsis: targetContext.synopsis,
-      provider: activeProviderValue || "unknown",
-      infoUrl: link,
+      provider: targetContext.sourceProvider || activeProviderValue || "unknown",
+      infoUrl: targetContext.sourceInfo || link,
       sourceLink: targetContext.sourceLink,
       showName: targetContext.showName,
       episodeName: targetContext.episodeName,
@@ -714,8 +715,8 @@ export const MetaPage: React.FC = () => {
         poster: targetContext.poster,
         background: targetContext.background,
         synopsis: targetContext.synopsis,
-        provider: activeProviderValue || "unknown",
-        infoUrl: link,
+        provider: targetContext.sourceProvider || activeProviderValue || "unknown",
+        infoUrl: targetContext.sourceInfo || link,
         sourceLink: targetContext.sourceLink,
         showName: targetContext.showName,
         episodeName: targetContext.episodeName,
@@ -744,6 +745,7 @@ export const MetaPage: React.FC = () => {
     if (!canDownload) return;
     if (!dialogContext) return;
     if(!isTauriRuntime()){
+      rememberLink(title+" - "+sub.title,sub.uri,posterImage,"subtitle");
       await openUrl(sub.uri);
       setIsDownloadDialogOpen(false);setDialogStreams([]);setDialogContext(null);setDialogError(null);
       return;
@@ -786,7 +788,10 @@ export const MetaPage: React.FC = () => {
     );
   if (sortOrder === "desc") displayedRows.reverse();
   const playableRows = chronologicalRows;
-  const runSelectedEpisodes = async (action: "copy" | "download", choice?: EpisodeChoice) => {
+  const runSelectedEpisodes = async (action: "copy" | "download", choice?: EpisodeChoice, origin?: DownloadOrigin) => {
+    const batchRows = origin?.rows ?? (choice ? chronologicalRows : rows);
+    const batchSeason = origin?.season ?? activeSeason;
+    const batchTitle = origin?.info.title || title;
     const selection = choice?.selected ?? selectedEpisodes;
     if (batchController.current || !selection.size) return;
     const browserDownload = action === "download" && !isTauriRuntime();
@@ -794,8 +799,9 @@ export const MetaPage: React.FC = () => {
     const controller = new AbortController();
     batchController.current = controller;
     setBatchResult("");
-    const selected = rows.map((episode, sourceIndex) => ({ episode, sourceIndex }))
-      .filter(({ episode }) => selection.has(episode.link));
+    const remaining = new Set(selection);
+    const selected = batchRows.map((episode, sourceIndex) => ({ episode, sourceIndex }))
+      .filter(({ episode }) => remaining.delete(episode.link));
     const links: string[] = [];
     let processed = 0;
     let skipped = 0;
@@ -804,18 +810,18 @@ export const MetaPage: React.FC = () => {
         if (controller.signal.aborted) break;
         setBatchProgress(`${action === "copy" ? "Finding links" : browserDownload ? "Preparing links" : "Starting downloads"} ${index + 1}/${selected.length}`);
         try {
-          const groupTitle = activeSeason?.title || "Default";
+          const groupTitle = batchSeason?.title || "Default";
           const isSingleMovie =
-            rowType !== "series" &&
-            !activeSeason?.episodesLink &&
-            (activeSeason?.directLinks?.length || 0) <= 1;
+            (origin?.type ?? rowType) !== "series" &&
+            !batchSeason?.episodesLink &&
+            (batchSeason?.directLinks?.length || 0) <= 1;
           const baseId = createEpisodeDownloadId({
-            baseTitle: title,
+            baseTitle: batchTitle,
             groupTitle,
             itemIndex: sourceIndex,
             episodeName: episode.title,
             link: episode.link,
-            isDirect: !activeSeason?.episodesLink,
+            isDirect: !batchSeason?.episodesLink,
             isSingleMovie,
           });
           const currentDownloads = useDownloadStore.getState().downloads;
@@ -823,7 +829,7 @@ export const MetaPage: React.FC = () => {
             Object.values(currentDownloads),
             {
               downloadId: baseId,
-              infoUrl: link,
+              infoUrl: origin?.link ?? link,
               link: episode.link,
               seasonTitle: groupTitle,
               episodeName: episode.title,
@@ -839,30 +845,31 @@ export const MetaPage: React.FC = () => {
           }
           const id = resolveEpisodeDownloadId(baseId, currentDownloads, {
             downloadId: baseId,
-            infoUrl: link,
+            infoUrl: origin?.link ?? link,
             link: episode.link,
             seasonTitle: groupTitle,
             episodeName: episode.title,
           });
-          const streams = await providerManager.getStream({
+          const streams = choice ? [] : await providerManager.getStream({
             link: episode.link, type: rowType, signal: controller.signal,
             providerValue: activeProviderValue, isDownload: true,
           });
           if (controller.signal.aborted) break;
-          const stream = streams?.find((item) => /^https?:\/\//i.test(item.link) && matchesChoice(item, choice));
+          const stream = choice ? choice.streams.get(episode.link) : streams?.find(item => /^https?:\/\//i.test(item.link));
           if (!stream) { skipped++; continue; }
           if (browserDownload) {
+            rememberLink(batchTitle+" - "+(episode.title || "Episode "+(sourceIndex+1)),stream.link,origin ? origin.info.poster || origin.info.image : posterImage,stream.type);
             setWebLinks(previous => [...previous, { title: episode.title || "Episode " + (sourceIndex + 1), url: stream.link }]);
           } else if (action === "copy") links.push(stream.link);
           else {
             const started = await executeQuickDownload({
-              id, title: `${title} S${groupTitle} E${sourceIndex + 1}`,
-              poster: posterImage, background: bgImage, synopsis: description,
-              showName: title, episodeName: episode.title, seasonTitle: groupTitle,
-              episodeIndex: sourceIndex, type: rowType as "movie" | "series",
-              imdbId: info.imdbId || meta?.imdbId, sourceLink: episode.link,
+              sourceProvider: origin?.provider, sourceInfo: origin?.link, id, title: `${batchTitle} S${groupTitle} E${sourceIndex + 1}`,
+              poster: origin ? origin.info.poster || origin.info.image : posterImage, background: origin ? undefined : bgImage, synopsis: origin ? origin.info.synopsis : description,
+              showName: batchTitle, episodeName: episode.title, seasonTitle: groupTitle,
+              episodeIndex: sourceIndex, type: (origin?.type ?? rowType) as "movie" | "series",
+              imdbId: origin ? origin.info.imdbId : info.imdbId || meta?.imdbId, sourceLink: episode.link,
               skip: (episode as any).skip || (episode as any).skips ||
-                (activeSeason as any)?.skip || (activeSeason as any)?.skips,
+                (batchSeason as any)?.skip || (batchSeason as any)?.skips,
             }, stream, controller.signal);
             if (!started) {
               skipped += selected.length - index;
@@ -880,11 +887,17 @@ export const MetaPage: React.FC = () => {
         await navigator.clipboard.writeText(links.join("\n"));
       }
       if (batchController.current === controller) {
-        setBatchResult(controller.signal.aborted ? (action === "download" ? browserDownload ? "Cancelled." : "Cancelled. Downloads already queued will continue." : "Copy cancelled.") :
-          `${processed} ${action === "copy" ? "links copied" : browserDownload ? "links ready" : "downloads queued"}${skipped ? `, ${skipped} skipped` : ""}.`);
+        const outcome = controller.signal.aborted ? (action === "download" ? browserDownload ? "Cancelled." : "Cancelled. Downloads already queued will continue." : "Copy cancelled.") :
+          `${processed} ${action === "copy" ? "links copied" : browserDownload ? "links ready" : "downloads queued"}${skipped ? `, ${skipped} skipped` : ""}.`;
+        setBatchResult(outcome);
+        if (browserDownload || action === "copy" || skipped) toast({type:controller.signal.aborted ? "info" : skipped ? "warning" : "success",message:outcome});
       }
     } catch (error) {
-      if (batchController.current === controller) setBatchResult(error instanceof Error ? error.message : "Could not copy links.");
+      if (batchController.current === controller) {
+        const message=error instanceof Error ? error.message : "Could not prepare links.";
+        setBatchResult(message);
+        toast({type:"error",message});
+      }
     } finally {
       if (batchController.current === controller) {
         batchController.current = null;
@@ -1056,7 +1069,7 @@ export const MetaPage: React.FC = () => {
           </FocusableButton>
         )}
         <FocusableButton disabled={Boolean(batchProgress) || !selectedEpisodes.size} onClick={() => void runSelectedEpisodes("copy")}>Copy links</FocusableButton>
-        {isTauriRuntime() && <FocusableButton disabled={Boolean(batchProgress) || !selectedEpisodes.size} onClick={() => void runSelectedEpisodes("download")}>Download</FocusableButton>}
+        {canDownload && <FocusableButton disabled={Boolean(batchProgress) || !selectedEpisodes.size} onClick={() => void runSelectedEpisodes("download")}>Download</FocusableButton>}
         {batchProgress ? <FocusableButton onClick={() => batchController.current?.abort()}>Cancel</FocusableButton> :
           <FocusableButton onClick={() => { setSelectingEpisodes(false); setSelectedEpisodes(new Set()); setBatchResult(""); }}>Exit selection</FocusableButton>}
         <span role="status">{batchProgress || batchResult}</span>
@@ -1242,8 +1255,12 @@ export const MetaPage: React.FC = () => {
             runtime={meta?.runtime || info.runtime} />}
         </div>
 
-        {pickerOpen && <EpisodePicker episodes={chronologicalRows} progress={batchProgress}
-          result={batchResult} links={webLinks} onStart={choice => void runSelectedEpisodes("download", choice)}
+        {pickerOpen && <ProviderEpisodes active={activeProviderValue} providers={installedProviders} title={title} episodes={chronologicalRows}
+          lookup={(episode,signal)=>providerManager.getStream({
+            link:episode.link, type:rowType, providerValue:activeProviderValue, isDownload:true, signal,
+          })}
+          onReset={()=>{setWebLinks([]);setBatchResult("");}} progress={batchProgress}
+          result={batchResult} links={webLinks} onStart={(choice,origin) => void runSelectedEpisodes("download", choice,origin)}
           onCancel={() => batchController.current?.abort()} onClose={() => { setPickerOpen(false); setWebLinks([]); }} />}
         <DownloadServerDialog
           isOpen={isDownloadDialogOpen}

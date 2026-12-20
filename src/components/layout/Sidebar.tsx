@@ -1,6 +1,13 @@
+import {useBrowserDownloads} from "../../lib/zustand/browserDownloads";
+import {useDownloadStore,isVideoDownloadItem} from "../../lib/zustand/downloadStore";
+function RunningBadge(){
+ const browserCount = useBrowserDownloads(items=>items.filter(item=>item.status==="running").length);
+ const count=browserCount + useDownloadStore(state=>Object.values(state.downloads).filter(item=>item.status==="downloading" && isVideoDownloadItem(item)).length);
+ return count ? <strong className="running-badge" aria-label={count+" running downloads"}>{count}</strong> : null;
+}
 import { isWebBrowser } from "../../platform/deviceLayout";
 import React from "react";
-import {isTauriRuntime} from "../../platform/host";
+import {supportsMediaDownloads} from "../../platform/host";
 import { LuMenu as Menu, LuPlug2 as Plug } from "react-icons/lu";
 import { useLocation, useNavigate } from "react-router-dom";
 import { FocusableNavLink } from "./FocusableNavLink";
@@ -86,7 +93,7 @@ const NavigationDestination = ({
             <AnimatedNavIcon name={icon} active={isActive} size={24} />
           )}
         </span>
-        <span className="nav-label">{label}</span>
+        <span className="nav-label">{label}</span>{to === "/downloads" && <RunningBadge/>}
       </>
     )}
   </FocusableNavLink>
@@ -141,7 +148,7 @@ export const Sidebar: React.FC = () => {
 
   return (
     <FocusContext.Provider value={focusKey}>
-      <aside className={`sidebar ${collapsed ? "collapsed" : ""}`} ref={ref as any}>
+      <aside data-rail={tvMode ? "tv" : "desktop"} className={`sidebar ${collapsed ? "collapsed" : ""}`} ref={ref as any}>
         <div
           className="sidebar-brand"
           {...(isWindowsPlatform() ? { "data-tauri-drag-region": true } : {})}
@@ -173,7 +180,7 @@ export const Sidebar: React.FC = () => {
         )}
         <nav className="sidebar-nav" aria-label="Main navigation">
           <div className="nav-group">
-            {primaryDestinations.filter(destination => destination.to !== "/downloads" || isTauriRuntime()).map((destination) => (
+            {primaryDestinations.filter(destination => destination.to !== "/downloads" || supportsMediaDownloads()).map((destination) => (
               <NavigationDestination
                 key={destination.to}
                 {...destination}

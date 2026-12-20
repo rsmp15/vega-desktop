@@ -16,7 +16,7 @@ import { isWatched } from "../lib/player/upNext";
 import { resolveHistoryOfflinePlayback } from "../lib/player/offlineContinueWatching";
 import { useDownloadStore } from "../lib/zustand/downloadStore";
 import { FocusableButton } from "../components/layout/FocusableButton";
-import { isWindowsPlatform } from "../components/layout/WindowControls";
+import { useCinemaHome } from "../components/layout/useCinemaHome";
 import { PostCardItem, parseAspectRatio } from "../components/home/PostCardItem";
 import { Spinner } from "../components/ui/spinner";
 import "./HomePage.css";
@@ -30,7 +30,7 @@ import {buildPostContentUrl} from '../lib/searchCache';
 export const HomePage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const query = searchParams.get("q") || "";
-  const fullWidthHero = isWindowsPlatform() && !settingsStorage.isTvModeEnabled();
+  const fullWidthHero = useCinemaHome(settingsStorage.isTvModeEnabled());
   const navigate = useNavigate();
 
   const provider = useContentStore(state => state.provider);

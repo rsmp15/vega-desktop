@@ -1,4 +1,4 @@
-import {useEffect, useState} from 'react';
+import {useCallback, useEffect, useState} from 'react';
 import {QueryClient, useQuery, useQueryClient} from '@tanstack/react-query';
 import {getHomePageData, HomePageData} from '../getHomepagedata';
 import {Content} from '../zustand/contentStore';
@@ -245,6 +245,12 @@ export const useHeroRotation = (
   const linksKey = posts.map(post => post.link).join('\n');
   const firstLink = posts[0]?.link || '';
   const [index, setIndex] = useState(0);
+  const [direction, setDirection] = useState(1);
+  const selectSlide = useCallback((next: number, step = next < index ? -1 : 1) => {
+    if (next === index) return;
+    setDirection(step);
+    setIndex(next);
+  }, [index]);
   const [readyLinks, setReadyLinks] = useState<string[]>([]);
 
   const firstQuery = useHeroMetadata(firstLink, providerValue);
@@ -255,6 +261,7 @@ export const useHeroRotation = (
 
   useEffect(() => {
     setIndex(0);
+    setDirection(1);
     setReadyLinks(firstLink ? [firstLink] : []);
   }, [linksKey, firstLink, providerValue]);
 
@@ -304,6 +311,7 @@ export const useHeroRotation = (
       return;
     }
     const timer = setTimeout(() => {
+      setDirection(1);
       setIndex(current => {
         for (let step = 1; step <= posts.length; step++) {
           const next = (current + step) % posts.length;
@@ -321,7 +329,8 @@ export const useHeroRotation = (
   return {
     post: posts[activeIndex] as Post | undefined,
     activeIndex,
-    selectSlide: setIndex,
+    direction,
+    selectSlide,
     readyLinks,
   };
 };

@@ -1,3 +1,4 @@
+import {OptionGroup} from "../ui/OptionGroup";
 import useLocalContentStore from '../../lib/zustand/localContentStore';
 import {localContentId, localLibraryItem} from '../../lib/localContent/library';
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -328,6 +329,7 @@ export const LibraryCollectionDialog: React.FC<LibraryCollectionDialogProps> = (
           />
         </div>
 
+        <OptionGroup title="Icon and color">
         <div className="library-icon-tabs" role="tablist">
           {(["icons", "emoji"] as IconTab[]).map((tab) => (
             <FocusableButton
@@ -402,6 +404,8 @@ export const LibraryCollectionDialog: React.FC<LibraryCollectionDialogProps> = (
           ))}
         </div>
 
+        </OptionGroup>
+
         {editing && confirmDelete && (
           <p className="library-delete-hint">
             {deleteNote}
@@ -427,6 +431,10 @@ export const LibraryCollectionDialog: React.FC<LibraryCollectionDialogProps> = (
             >
               Cancel
             </FocusableButton>
+          )}
+          {editing && confirmDelete && (
+            <FocusableButton focusKey="LIB_DLG_CANCEL_DELETE" className="dialog-text-button"
+              onClick={() => setConfirmDelete(false)}>Cancel</FocusableButton>
           )}
           <FocusableButton
             focusKey="LIB_DLG_SAVE"

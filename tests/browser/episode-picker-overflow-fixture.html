@@ -8,7 +8,7 @@ import "/src/styles/controls.css";
 document.documentElement.dataset.transparency = new URLSearchParams(location.search).get("transparency") || "on";
 const episodes=Array.from({length:10},(_,i)=>({link:"fixture-"+i,title:"Episode "+(i+1)}));
 createRoot(document.getElementById("root")).render(React.createElement(EpisodePicker,{
- episodes, progress:null,result:"",links:[],onStart(choice){document.body.dataset.selection=JSON.stringify({...choice,selected:[...choice.selected]});},
+ episodes, lookup:async()=>[{quality:"1080",server:"Hindi",link:"https://example.test/file",type:"mp4"}], progress:null,result:"",links:[],onStart(choice){document.body.dataset.selection=JSON.stringify({selected:[...choice.selected],quality:choice.quality,language:choice.language});},
  onCancel(){},onClose(){document.querySelector("dialog").close();}
 }));
 </script></html>

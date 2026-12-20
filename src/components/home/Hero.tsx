@@ -1,3 +1,4 @@
+import {isWebBrowser} from "../../platform/deviceLayout";
 import {BlurredBackdrop} from "./BlurredBackdrop";
 import {useHeroActivity} from "../../lib/hooks/useHeroActivity";
 import React from "react";
@@ -16,6 +17,7 @@ import { settingsStorage } from "../../lib/storage";
 import { Skeleton } from "../ui/skeleton";
 import type { Post } from "../../lib/providers/types";
 import { HomeAmbienceContext } from "../layout/HomeAmbienceContext";
+import { toast } from "../../lib/zustand/toastStore";
 import "./Hero.css";
 
 interface HeroProps {
@@ -67,18 +69,28 @@ export const Hero: React.FC<HeroProps> = ({ posts, fullWidth = false }) => {
   const [hovered, setHovered] = React.useState(false);
   const [carouselFocused, setCarouselFocused] = React.useState(false);
   const [playFocusedState, setPlayFocusedState] = React.useState(false);
+  const dragRef = React.useRef<{ id: number; x: number; y: number; horizontal: boolean } | null>(null);
+  const touchPair = React.useRef<{starts: React.Touch[]; dx: number} | null>(null);
+  const [pointerHeld, setPointerHeld] = React.useState(false);
+  const [isDragging, setIsDragging] = React.useState(false);
+  const stopDrag = (pointerId: number) => {
+    if (dragRef.current?.id !== pointerId) return;
+    dragRef.current = null;
+    setPointerHeld(false);
+    setIsDragging(false);
+  };
   const {
     post: shownPost,
+    direction: slideDirection,
     selectSlide,
     readyLinks,
   } = useHeroRotation(
     posts,
     provider?.value || "",
-    hovered || carouselFocused || playFocusedState || !pageVisible || !inViewport || scrolling,
+    hovered || pointerHeld || carouselFocused || playFocusedState || !pageVisible || !inViewport || scrolling,
   );
   const isSaved = useWatchListStore(state => Boolean(fullWidth && shownPost && state.watchList.some(item => item.link === shownPost.link)));
   const addToLibrary = useWatchListStore(state => state.addItem);
-  const [saveFailedFor, setSaveFailedFor] = React.useState<string>();
   const { data: meta, isLoading: metaLoading } = useHeroMetadata(
     shownPost?.link || "",
     provider?.value || "",
@@ -86,7 +98,7 @@ export const Hero: React.FC<HeroProps> = ({ posts, fullWidth = false }) => {
   const heroArtwork = meta?.background || meta?.image || shownPost?.image;
   const setHomeAmbience = React.useContext(HomeAmbienceContext);
   React.useEffect(() => {
-    if (!fullWidth || !setHomeAmbience || metaLoading) return;
+    if (tvMode || (!fullWidth && !isWebBrowser()) || !setHomeAmbience || metaLoading) return;
     let current = true;
     // Keep the previous tint until the newly visible artwork has been sampled.
     // Stale image requests must not recolor the shell after a fast slide change.
@@ -94,7 +106,7 @@ export const Hero: React.FC<HeroProps> = ({ posts, fullWidth = false }) => {
       if (current) setHomeAmbience(palette?.["--artwork-accent"] ?? null);
     });
     return () => { current = false; };
-  }, [fullWidth, heroArtwork, metaLoading, setHomeAmbience]);
+  }, [fullWidth, heroArtwork, metaLoading, setHomeAmbience, tvMode]);
   // Posters and small images are shown blurred with the poster beside them,
   // instead of stretched sharp across the hero.
   const [artworkSize, setArtworkSize] = React.useState<{
@@ -161,6 +173,42 @@ export const Hero: React.FC<HeroProps> = ({ posts, fullWidth = false }) => {
   // The rotation pauses while the TV focus is on Play.
   React.useEffect(() => setPlayFocusedState(playFocused), [playFocused]);
 
+  const readySlides = React.useMemo(() => posts.flatMap((item, index) =>
+    readyLinks.includes(item.link) ? [{item, index}] : []), [posts, readyLinks]);
+  const moveSlide = React.useCallback((direction: number) => {
+    if (!shownPost || readySlides.length < 2) return;
+    const current = Math.max(0, readySlides.findIndex(({item}) => item.link === shownPost.link));
+    selectSlide(readySlides[(current + direction + readySlides.length) % readySlides.length].index, direction);
+  }, [readySlides, selectSlide, shownPost]);
+  const canDrag = !tvMode && readySlides.length > 1;
+  const swipe = React.useRef({last: 0, distance: 0, direction: 0});
+  React.useEffect(() => {
+    const hero = heroRef.current;
+    if (!hero || !canDrag || !shownPost || metaLoading) return;
+    // Precision touchpads emit a burst of wheel events, including momentum after release.
+    const onWheel = (event: WheelEvent) => {
+      if (event.ctrlKey || event.metaKey || dragRef.current ||
+          Math.abs(event.deltaX) <= Math.abs(event.deltaY) * 1.3) return;
+      event.preventDefault();
+      const gesture = swipe.current;
+      const now = performance.now();
+      if (now - gesture.last > 180) {
+        gesture.distance = 0;
+        gesture.direction = 0;
+      }
+      gesture.last = now;
+      const dx = event.deltaX * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? hero.clientWidth : 1);
+      if (Math.sign(dx) === gesture.direction) return;
+      gesture.distance += dx;
+      if (Math.abs(gesture.distance) < 60) return;
+      gesture.direction = Math.sign(gesture.distance);
+      gesture.distance = 0;
+      moveSlide(gesture.direction);
+    };
+    hero.addEventListener("wheel", onWheel, {passive: false});
+    return () => hero.removeEventListener("wheel", onWheel);
+  }, [canDrag, metaLoading, moveSlide, shownPost]);
+
   if (!shownPost || metaLoading) {
     return (
       <div className={fullWidth ? "feature-stage feature-stage-full" : "feature-stage"}>
@@ -191,25 +239,26 @@ export const Hero: React.FC<HeroProps> = ({ posts, fullWidth = false }) => {
   const logoUrl = meta?.logo;
   const displayTitle = meta?.name || meta?.title || shownPost.title;
   const previews = fullWidth ? [] : posts.filter(item => item.image && item.link !== shownPost.link).slice(0, 2);
-  const readySlides = posts.flatMap((item, index) => readyLinks.includes(item.link) ? [{item, index}] : []);
-  const moveSlide = (direction: number) => {
-    if (readySlides.length < 2) return;
-    const current = Math.max(0, readySlides.findIndex(({item}) => item.link === shownPost.link));
-    selectSlide(readySlides[(current + direction + readySlides.length) % readySlides.length].index);
-  };
   const dots = readySlides.length > 1 && <div className="hero-dots">
     {readySlides.map(({item, index}) => <button key={item.link} type="button"
       className={`hero-dot ${item.link === shownPost.link ? "active" : ""}`} aria-label={`Show ${item.title}`}
-      aria-current={item.link === shownPost.link ? "true" : undefined} onClick={() => selectSlide(index)} />)}
+      aria-current={item.link === shownPost.link ? "true" : undefined}
+      onKeyDown={event => {
+        if (tvMode || event.key !== "Enter") return;
+        event.preventDefault();
+        event.stopPropagation();
+        selectSlide(index);
+      }}
+      onClick={() => selectSlide(index)} />)}
   </div>;
   const description = meta?.description || meta?.plot || meta?.synopsis || "";
   const saveFeatured = () => {
     if (!provider?.value || useWatchListStore.getState().watchList.some(item => item.link === shownPost.link)) return;
     try {
       addToLibrary({title: displayTitle, poster: shownPost.image || "", link: shownPost.link, provider: provider.value});
-      setSaveFailedFor(undefined);
+      toast({type: "success", title: "Saved to Library", message: displayTitle});
     } catch {
-      setSaveFailedFor(shownPost.link);
+      toast({type: "error", title: "Could not save to Library", message: "Try again."});
     }
   };
 
@@ -219,6 +268,81 @@ export const Hero: React.FC<HeroProps> = ({ posts, fullWidth = false }) => {
       ref={heroRef}
       className="hero-container"
       role="region" aria-roledescription="carousel" aria-label="Featured titles"
+      data-hero-draggable={canDrag || undefined}
+      data-slide-direction={slideDirection < 0 ? "right" : "left"}
+      data-hero-dragging={isDragging || undefined}
+      onDragStart={canDrag ? event => {
+        if (event.target instanceof HTMLImageElement) event.preventDefault();
+      } : undefined}
+      onTouchStart={canDrag ? event => {
+        if (event.touches.length < 2) return;
+        // A second contact can cancel the primary pointer. Track both touches instead.
+        if (dragRef.current) stopDrag(dragRef.current.id);
+        touchPair.current = event.touches.length === 2
+          ? {starts: Array.from(event.touches), dx: 0} : null;
+        setPointerHeld(!!touchPair.current);
+      } : undefined}
+      onTouchMove={event => {
+        const pair = touchPair.current;
+        if (!pair || event.touches.length !== 2) return;
+        const deltas = Array.from(event.touches, touch => {
+          const start = pair.starts.find(item => item.identifier === touch.identifier);
+          if (!start) return 0;
+          const dx = touch.clientX - start.clientX;
+          return Math.abs(dx) > Math.abs(touch.clientY - start.clientY) * 1.2 ? dx : 0;
+        });
+        // Both fingers must travel horizontally together. Leave pinch and scroll alone.
+        pair.dx = deltas[0] * deltas[1] > 0
+          ? Math.sign(deltas[0]) * Math.min(...deltas.map(Math.abs)) : 0;
+      }}
+      onTouchEnd={() => {
+        const pair = touchPair.current;
+        if (!pair) return;
+        touchPair.current = null;
+        setPointerHeld(false);
+        if (canDrag && Math.abs(pair.dx) >= 60) moveSlide(pair.dx < 0 ? 1 : -1);
+      }}
+      onTouchCancel={() => {
+        touchPair.current = null;
+        setPointerHeld(false);
+      }}
+      onPointerDown={canDrag ? event => {
+        if (!event.isPrimary || event.button !== 0 || dragRef.current) return;
+        if (event.target instanceof Element && event.target.closest(
+          "button, a, input, select, textarea, [role='button'], [contenteditable='true']",
+        )) return;
+        dragRef.current = { id: event.pointerId, x: event.clientX, y: event.clientY, horizontal: false };
+        event.currentTarget.setPointerCapture(event.pointerId);
+        setPointerHeld(true);
+      } : undefined}
+      onPointerMove={canDrag ? event => {
+        const drag = dragRef.current;
+        if (!drag || drag.id !== event.pointerId || drag.horizontal) return;
+        const x = Math.abs(event.clientX - drag.x);
+        const y = Math.abs(event.clientY - drag.y);
+        if (y >= 12 && y > x) {
+          stopDrag(event.pointerId);
+          if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+            event.currentTarget.releasePointerCapture(event.pointerId);
+          }
+        } else if (x >= 10 && x > y * 1.2) {
+          drag.horizontal = true;
+          setIsDragging(true);
+        }
+      } : undefined}
+      onPointerUp={canDrag ? event => {
+        const drag = dragRef.current;
+        if (!drag || drag.id !== event.pointerId) return;
+        const x = event.clientX - drag.x;
+        const y = event.clientY - drag.y;
+        const threshold = Math.min(96, Math.max(48, event.currentTarget.clientWidth * 0.08));
+        stopDrag(event.pointerId);
+        if (Math.abs(x) >= threshold && Math.abs(x) > Math.abs(y) * 1.2) {
+          moveSlide(x < 0 ? 1 : -1);
+        }
+      } : undefined}
+      onPointerCancel={event => stopDrag(event.pointerId)}
+      onLostPointerCapture={event => stopDrag(event.pointerId)}
       onMouseEnter={fullWidth ? () => setHovered(true) : undefined}
       onMouseLeave={() => setHovered(false)}
       onFocusCapture={fullWidth ? () => setCarouselFocused(true) : undefined}
@@ -286,7 +410,6 @@ export const Hero: React.FC<HeroProps> = ({ posts, fullWidth = false }) => {
             aria-disabled={isSaved || undefined} title={isSaved ? "Saved to Library" : "Save to Library"}>
             {isSaved ? <LuCheck aria-hidden="true" size={21} /> : <LuPlus aria-hidden="true" size={21} />}
           </button>}
-          {saveFailedFor === shownPost.link && <span className="hero-save-error" role="status">Could not save. Try again.</span>}
         </div>
 
         {!fullWidth && dots}

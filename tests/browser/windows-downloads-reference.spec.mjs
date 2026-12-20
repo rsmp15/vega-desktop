@@ -68,11 +68,39 @@ test("Recently Added opens compact offline details and keeps deletion behind con
   await expect(page.getByRole("img", {name: "Watched, available offline"})).toBeVisible();
   await page.getByRole("button", {name: "Options for The opening"}).click();
   await page.getByRole("menuitem", {name: "Delete Download"}).click();
-  const dialog = page.getByRole("dialog", {name: "Delete download?"});
+  const dialog = page.getByRole("alertdialog", {name: "Delete download?"});
   await expect(dialog).toBeVisible();
   await dialog.getByRole("button", {name: "Cancel"}).click();
   await expect(page.getByText("The opening", {exact: true})).toBeVisible();
-  expect(await page.evaluate(() => window.__downloadTestCommands.filter(cmd => /remove|delete/i.test(cmd)))).toEqual([]);
+  expect(await page.evaluate(() => window.__downloadTestCommands.filter(cmd => /remove|delete|cancel_download/i.test(cmd)))).toEqual([]);
+});
+
+test("HeroUI confirmation requires an explicit Delete and preserves other downloads", async ({ page }) => {
+  await page.goto("/downloads");
+  const movie = page.getByRole("button", {name: "Play or open Fixture Movie"});
+  const removeMovie = page.getByRole("button", {name: "Delete Fixture Movie", exact: true});
+  const dialog = page.getByRole("alertdialog", {name: "Delete Fixture Movie?"});
+  await movie.press("Delete");
+  await expect(dialog.getByRole("button", {name: "Cancel"})).toBeFocused();
+  await expect(dialog).toHaveAccessibleDescription(/cannot be undone/i);
+  await dialog.getByRole("button",{name:"Files to delete (1)"}).click();
+  await expect(dialog.getByRole("listitem")).toContainText("Fixture Movie");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(movie).toBeFocused();
+  await movie.hover();
+  await removeMovie.click();
+  await dialog.getByRole("button", {name: "Close confirmation"}).click();
+  await expect(dialog).toBeHidden();
+  expect(await page.evaluate(() => window.__downloadTestCommands.filter(cmd => cmd === "cancel_download"))).toEqual([]);
+
+  await movie.press("Delete");
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", {name: "Delete", exact: true}).click();
+  await expect(dialog).toBeHidden();
+  await expect(movie).toHaveCount(0);
+  await expect(page.getByRole("button", {name: "Play or open Fixture Series"})).toBeVisible();
+  expect(await page.evaluate(() => window.__downloadTestCommands.filter(cmd => cmd === "cancel_download"))).toEqual(["cancel_download"]);
 });
 
 test("desktop sidebar has no dividers while Transparency preserves the matching content color", async ({ page }) => {
@@ -81,10 +109,11 @@ test("desktop sidebar has no dividers while Transparency preserves the matching 
   await expect(toggle).toBeChecked();
   const rail = page.locator(".sidebar");
   const utility = rail.locator(".nav-group-utility");
+  await expect(rail).toHaveCSS("backdrop-filter", /blur/);
   await expect(rail).toHaveCSS("border-right-width", "0px");
   await expect(utility).toHaveCSS("border-top-width", "0px");
   const pane = page.locator(".layout-content");
-  await expect(pane).toHaveCSS("background-color", "rgb(12, 13, 15)");
+  await expect(pane).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await expect(page.locator(".layout-root")).not.toHaveCSS("background-image", "none");
   await toggle.focus();
   await page.keyboard.press("Space");
@@ -92,19 +121,26 @@ test("desktop sidebar has no dividers while Transparency preserves the matching 
   await expect(pane).toHaveCSS("background-color", "rgb(12, 13, 15)");
   await expect(page.locator(".layout-root")).toHaveCSS("background-image", "none");
   await expect(pane).toHaveCSS("backdrop-filter", "none");
+  await expect(rail).toHaveCSS("backdrop-filter","none");
+  await expect(rail).toHaveCSS("background-image","none");
   await page.reload();
   await expect(toggle).not.toBeChecked();
   await expect(utility).toHaveCSS("border-top-width", "0px");
 });
 
-test("the five Windows content panes match the Home color without recoloring the rail", async ({ page }) => {
+test("Windows Home and all five destinations use the same near-black translucent pane", async ({ page }) => {
+  let homePaint;
   for (const route of ["/", "/search", "/watchlist", "/downloads", "/extensions", "/settings"]) {
     await page.goto(route);
     const pane = page.locator(".layout-content");
-    await expect(pane).toHaveCSS("background-color", "rgb(12, 13, 15)");
-    await expect(pane).toHaveCSS("background-image", "none");
-    if (route !== "/") await expect(pane).toHaveClass(/layout-matched-pane/);
-    await expect(page.locator(".sidebar")).not.toHaveCSS("background-color", "rgb(12, 13, 15)");
+    await expect(pane).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(pane).toHaveClass(/layout-matched-pane/);
+    await expect(pane).toHaveCSS("background-image", /linear-gradient/);
+    const paint = await pane.evaluate(element => getComputedStyle(element).backgroundImage);
+    if (route === "/") homePaint = paint;
+    else expect(paint).toBe(homePaint);
+    await expect(page.locator(".sidebar")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(page.locator(".layout-root")).toHaveCSS("background-image", /radial-gradient/);
     if (route === "/search") await expect(page.locator(".search-page")).toHaveCSS("background-image", "none");
     if (route === "/settings") await expect(page.locator(".settings-card").first()).not.toHaveCSS("background-color", "rgb(12, 13, 15)");
   }
@@ -128,6 +164,13 @@ test("Downloads counts videos by live status without counting subtitles", async 
     }}));
   });
   await expect(summary).toContainText(/Completed\s*2/);
+  await expect(page.locator(".running-badge")).toHaveText("1");
+  await page.getByRole("tab",{name:"Downloaded",exact:true}).click();
+  await expect(page.locator(".active-download-card")).toHaveCount(0);
+  await expect(page.locator(".download-library-grid")).toBeVisible();
+  await page.getByRole("tab",{name:"Running",exact:true}).click();
+  await expect(page.locator(".active-download-card")).toHaveCount(4);
+  await expect(page.locator(".download-library-grid")).toHaveCount(0);
   await expect(summary).toContainText(/Failed\s*1/);
   await expect(summary).toContainText(/In progress\s*3/);
   await page.evaluate(async()=>{
@@ -137,7 +180,49 @@ test("Downloads counts videos by live status without counting subtitles", async 
       failed:{...state.downloads.failed,status:"queued"}
     }}));
   });
+  await expect(page.locator(".running-badge")).toHaveCount(0);
   await expect(summary).toContainText(/Completed\s*3/);
   await expect(summary).toContainText(/Failed\s*0/);
   await expect(summary).toContainText(/In progress\s*3/);
+});
+
+test("HeroUI toasts report real download outcomes without repeated progress notices", async ({page})=>{
+  await page.goto("/downloads");
+  const notices=page.locator('[data-slot="toast"]');
+  await expect(notices).toHaveCount(0);
+  await page.evaluate(async()=>{
+    const {useDownloadStore}=await import("/src/lib/zustand/downloadStore.ts");
+    const demo={type:"movie",filePath:"C:/fixture/toast.mkv",totalBytes:100,downloadedBytes:0,speed:0,status:"downloading"};
+    useDownloadStore.setState(state=>({downloads:{...state.downloads,
+      alpha:{...demo,id:"alpha",title:"Demo A"},
+      beta:{...demo,id:"beta",title:"Demo B"}
+    }}));
+  });
+  const queued=notices.filter({hasText:"2 downloads queued"});
+  await expect(queued).toBeVisible();
+  await queued.getByRole("button",{name:"Dismiss",exact:true}).click();
+  await expect(queued).toHaveCount(0);
+  await page.evaluate(async()=>{
+    const {useDownloadStore}=await import("/src/lib/zustand/downloadStore.ts");
+    useDownloadStore.getState().updateProgress("alpha",30,100,8);
+    useDownloadStore.getState().updateProgress("alpha",60,100,8);
+  });
+  await expect(notices).toHaveCount(0);
+  await page.evaluate(async()=>{
+    const {useDownloadStore}=await import("/src/lib/zustand/downloadStore.ts");
+    const store=useDownloadStore.getState();
+    store.markCompleted("alpha");
+    store.markCompleted("alpha");
+    store.markError("beta","Fixture failure");
+    store.markError("beta","Repeated failure");
+  });
+  const done=notices.filter({hasText:"Download completed"});
+  const failed=notices.filter({hasText:"Download failed"});
+  await expect(done).toHaveCount(1);
+  await expect(failed).toHaveCount(1);
+  await expect(done).toContainText("Demo A");
+  await expect(failed).toContainText("Demo B");
+  await expect(failed).toBeVisible();
+  await failed.getByRole("button",{name:"Dismiss",exact:true}).click();
+  await expect(failed).toHaveCount(0);
 });

@@ -188,3 +188,18 @@ body .glass-switch:active [data-slot=switch-thumb] { scale: 1.12; }
   flex: 1 1 245px;
 }
 .settings-overview .settings-row > .theme-toggle-btn { white-space: nowrap; }
+.provider-choice {display:grid; gap:10px; border:0; padding:0; margin:0 0 14px; min-width:0}
+.provider-choice label {display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center}
+.provider-choice select {background:#29292e;color:white;border:1px solid #ffffff24;border-radius:10px;padding:8px}
+.provider-choice button {color:#78caff}
+.running-badge {color:#69bcff;font-size:13px;margin-left:auto;font-variant-numeric:tabular-nums}
+.sidebar.collapsed .running-badge {position:absolute;right:2px;top:0;background:#18253a;border-radius:10px;padding:0 4px}
+.transfer-tabs [role=tablist] {display:inline-flex;gap:4px;background:#8882;border-radius:22px;padding:4px;margin:12px 0}
+.transfer-tabs [role=tab] {cursor:pointer;position:relative;isolation:isolate;padding:8px 18px;color:#bbb;border-radius:20px;font-weight:600}
+.transfer-tabs [role=tab][aria-selected=true] {color:white;background:#ffffff20}
+.transfer-tabs [role=tab]:focus-visible {outline:2px solid #73bdff}
+@media(prefers-reduced-motion:no-preference){
+  .downloads-content,.episode-picker[open],.option-group [role=region],.running-badge {animation:vega-reveal .22s ease-out}
+  .option-group button[aria-expanded] svg,.transfer-tabs [role=tab] {transition:transform .2s ease,background .2s ease,color .2s ease}
+  @keyframes vega-reveal {from{opacity:0;transform:translateY(5px)}}
+}

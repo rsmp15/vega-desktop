@@ -1,22 +1,19 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import {LuCircleAlert as AlertCircle, LuClock3 as Clock, LuX as X} from "react-icons/lu";
+import {DownloadsHeader, DownloadSummary, TransferTabs} from "./DownloadControls";
+import React, { useEffect, useMemo, useState } from "react";
 import {
-  LuCircleAlert as AlertCircle,
-  LuCircleCheck as CheckCircle,
   LuChevronDown as ChevronDown,
   LuChevronUp as ChevronUp,
-  LuClock3 as Clock,
   LuDownload as Download,
   LuHardDrive as HardDrive,
   LuPause as Pause,
   LuPlay as Play,
   LuRocket as Rocket,
-  LuSearch as Search,
   LuTrash2 as Trash2,
-  LuX as X,
 } from "react-icons/lu";
 import { useFocusable } from "@noriginmedia/norigin-spatial-navigation-react";
 import { useNavigate } from "react-router-dom";
-import { ConfirmActionDialog } from "../components/extensions/ConfirmActionDialog";
+import { DownloadDeleteDialog } from "../components/ui/DownloadDeleteDialog";
 import { FocusableButton } from "../components/layout/FocusableButton";
 import { DownloadConnectionsPanel } from "../components/DownloadConnectionsPanel";
 import { settingsStorage } from "../lib/storage";
@@ -69,11 +66,7 @@ export const DownloadsPage = () => {
     useDownloadStore();
   const navigate = useNavigate();
   const compact = isWindowsPlatform() && !settingsStorage.isTvModeEnabled();
-  const [searchOpen, setSearchOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const searchInput = useRef<HTMLInputElement>(null);
-  const searchButton = useRef<HTMLButtonElement>(null);
-  useEffect(() => { if (searchOpen) searchInput.current?.focus(); }, [searchOpen]);
   const connectionDetails = useDownloadConnectionsStore((state) => state.details);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const allDownloads = useMemo(() => Object.values(downloads), [downloads]);
@@ -171,21 +164,14 @@ export const DownloadsPage = () => {
   const query = compact ? search.trim().toLowerCase() : "";
   const visibleCompleted = compact ? completedGroups.filter(group => group.showName.toLowerCase().includes(query)).sort((a, b) => b.addedAt - a.addedAt) : completedGroups;
   const visibleActive = query ? activeDownloads.filter(item => [item.showName, getCleanTitle(item)].some(title => title?.toLowerCase().includes(query))) : activeDownloads;
+  const [selectedTab,setTab] = useState<string>();
+  const tab = selectedTab ?? (activeDownloads.length || !completedGroups.length ? "running" : "downloaded");
+  const tv = settingsStorage.isTvModeEnabled();
   const isEmpty = activeDownloads.length === 0 && completedGroups.length === 0;
 
   return (
     <main className={compact ? "downloads-page downloads-reference" : "downloads-page"}>
-      {compact ? <>
-        <header className="downloads-reference-bar">
-          <h1>Recently Added</h1>
-          <button ref={searchButton} className="downloads-reference-icon" type="button" aria-expanded={searchOpen} aria-label={searchOpen ? "Close downloads search" : "Search downloads"} onClick={() => {setSearchOpen(!searchOpen); if (searchOpen) setSearch("");}}>
-            {searchOpen ? <X size={20} /> : <Search size={20} />}
-          </button>
-        </header>
-        {searchOpen && <div className="downloads-reference-search"><input ref={searchInput} type="search" aria-label="Filter downloads" placeholder="Search downloads" value={search} onChange={event => setSearch(event.target.value)} onKeyDown={event => {
-          if (event.key === "Escape") {setSearch(""); setSearchOpen(false); searchButton.current?.focus();}
-        }} /></div>}
-      </> : <header className="page-header">
+      {compact ? <DownloadsHeader search={search} setSearch={setSearch} /> : <header className="page-header">
         <div className="page-header-copy">
           <h1 className="page-title">Downloads</h1>
           <p className="page-subtitle">
@@ -196,12 +182,8 @@ export const DownloadsPage = () => {
         </div>
       </header>}
 
-      <div className="download-summary" role="status" aria-label="Download summary">
-        <span className="download-summary-count is-complete"><CheckCircle size={15} aria-hidden="true" /> Completed <strong>{counts.completed}</strong></span>
-        <span className="download-summary-count is-failed"><AlertCircle size={15} aria-hidden="true" /> Failed <strong>{counts.failed}</strong></span>
-        <span className="download-summary-count is-in-progress" title="Includes downloading, queued, and paused files"><Clock size={15} aria-hidden="true" /> In progress <strong>{counts.inProgress}</strong></span>
-      </div>
-
+      <DownloadSummary counts={counts} />
+      {!tv && <TransferTabs tab={tab} setTab={setTab}/>}
       {isEmpty ? (
         <section className="empty-view" aria-labelledby="downloads-empty-title">
           <HardDrive size={40} className="empty-view-icon" aria-hidden="true" />
@@ -213,8 +195,8 @@ export const DownloadsPage = () => {
           </p>
         </section>
       ) : (
-        <div className="downloads-content">
-          {visibleActive.length > 0 && (
+        <div key={tab} className="downloads-content">
+          {(tv || tab === "running") && visibleActive.length > 0 && (
             <section
               className="downloads-section"
               aria-labelledby="active-downloads-title"
@@ -406,8 +388,8 @@ export const DownloadsPage = () => {
             </section>
           )}
 
-          {query && visibleActive.length === 0 && visibleCompleted.length === 0 && <p className="downloads-reference-no-results" role="status">No matching downloads.</p>}
-          {visibleCompleted.length > 0 && (
+          {(tv ? !visibleActive.length && !visibleCompleted.length : !(tab === "running" ? visibleActive : visibleCompleted).length) && <p className="downloads-reference-no-results" role="status">{query ? "No matching downloads." : tab === "running" ? "No downloads in progress." : "No completed downloads."}</p>}
+          {(tv || tab === "downloaded") && visibleCompleted.length > 0 && (
             <section
               className="downloads-section"
               aria-labelledby="completed-downloads-title"
@@ -436,14 +418,15 @@ export const DownloadsPage = () => {
         </div>
       )}
 
-      <ConfirmActionDialog
+      <DownloadDeleteDialog
+          files={pendingDelete?.items.map(item => item.episodeName || item.title)}
         open={Boolean(pendingDelete)}
         onOpenChange={(open) => !open && setPendingDelete(null)}
         title={`Delete ${pendingDelete?.showName ?? "download"}?`}
         description={
           pendingDelete && pendingDelete.items.length > 1
-            ? `All ${pendingDelete.items.length} downloaded files (${formatBytes(pendingDelete.totalBytes)}) are removed from this device.`
-            : `The downloaded file${pendingDelete?.totalBytes ? ` (${formatBytes(pendingDelete.totalBytes)})` : ""} is removed from this device.`
+            ? `All ${pendingDelete.items.length} downloaded files (${formatBytes(pendingDelete.totalBytes)}) will be removed from this device.`
+            : `The downloaded file${pendingDelete?.totalBytes ? ` (${formatBytes(pendingDelete.totalBytes)})` : ""} will be removed from this device.`
         }
         confirmLabel="Delete"
         focusKeyPrefix="DOWNLOAD_DELETE_CONFIRM"

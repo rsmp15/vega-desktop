@@ -47,16 +47,78 @@ body, input, select, textarea, button { font-family: var(--font-family); font-op
   .feature-preview:hover img { filter: brightness(1.13); }
 }
 
-[data-transparency="on"] :is(.platform-windows,.desktop-web) .layout-root {
-  background:
-    radial-gradient(ellipse at 8% 85%, #41444d, transparent 62%),
-    radial-gradient(ellipse at 75% 0%, #353943, transparent 58%),
-    #222328;
+/* A single light field spans the rail, exposed corners and page. */
+@property --shell-tint {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #92b2e4;
 }
-[data-transparency="on"] :is(.platform-windows,.desktop-web) .layout-root .sidebar {
-  background: transparent;
-  border: 0;
-  box-shadow: none;
+@media (forced-colors: none) {
+  [data-transparency="on"] :is(.platform-windows,.desktop-web) .layout-root:has(> .sidebar[data-rail="desktop"]) {
+    --shell-tint: var(--vega-hero-accent, #92b2e4);
+    background:
+      linear-gradient(130deg, #ffffff0d, transparent 27%),
+      radial-gradient(ellipse 82% 66% at 12% 0%, color-mix(in srgb, var(--shell-tint) 20%, transparent), transparent),
+      radial-gradient(ellipse 85% 60% at 36% 100%, color-mix(in srgb, var(--shell-tint) 13%, transparent), transparent),
+      #16191f;
+    @media (prefers-reduced-motion: no-preference) {
+      transition: --shell-tint 650ms ease;
+    }
+    & > .sidebar {
+      background: transparent;
+      backdrop-filter: blur(26px);
+      border: 0;
+      box-shadow: none;
+      color-scheme: dark;
+    }
+    & > .layout-main > .layout-content {
+      background: transparent;
+      box-shadow: none;
+    }
+    & .settings-page :is(.settings-card,.settings-subspace-card) {
+      background: linear-gradient(120deg, #ffffff0f, #ffffff05), #ffffff05;
+      border-color: #ffffff1c;
+      box-shadow: inset 0 1px #ffffff0a, 0 6px 20px #0000000a;
+    }
+    & .settings-page .settings-search-input {
+      background: #090e183d;
+      border-color: #ffffff24;
+    }
+  }
+}
+[data-transparency="on"] :is(.desktop-web,.platform-windows) .sidebar[data-rail="desktop"] {
+  & .nav-item :is(.nav-icon,.nav-label), & .sidebar-menu-toggle {
+    color: #e4e8f0d9;
+  }
+  & .nav-item.active :is(.nav-icon,.nav-label), & .sidebar-brand-name {
+    color: #fff;
+  }
+  & .nav-item.active .nav-label { font-weight: 600; }
+  & .nav-item.active .nav-indicator {
+    opacity: 1;
+    background: linear-gradient(115deg, #ffffff30, #ffffff16);
+    box-shadow: inset 0 1px #ffffff40, inset 0 0 0 1px #ffffff14, 0 3px 9px #0001;
+  }
+  & .nav-item:not(.active):hover .nav-indicator {
+    opacity: 1;
+    background: #ffffff10;
+  }
+  & .nav-item:focus-visible, & .sidebar-menu-toggle:focus-visible, & .rail-search:focus-within {
+    outline: 2px solid #bbdfff;
+    outline-offset: -2px;
+  }
+  & .rail-search {
+    background: #080b104d;
+    border-color: #ffffff1f;
+    box-shadow: inset 0 1px 3px #0002;
+  }
+  & .rail-search input { color: #fff; }
+  & .rail-search input::placeholder { color: #c4cad5; }
+  @media (prefers-reduced-motion: no-preference) {
+    transition: width 220ms ease, flex-basis 220ms ease;
+    & .nav-icon { transition: transform 160ms ease, color 160ms ease; }
+    & .nav-item:active .nav-icon { transform: scale(.91); }
+  }
 }
 [data-transparency="off"] :is(.platform-windows,.desktop-web) .layout-root {
   background: #202023;
@@ -133,3 +195,31 @@ body, input, select, textarea, button { font-family: var(--font-family); font-op
 
 /* Keep the visually hidden input inside the label when the browser focuses it. */
 .glass-switch [data-slot=switch-content] { position: relative; display: flex; cursor: pointer; }
+
+/* Use the same near-black pane over the artwork tint on every desktop destination. */
+@media (forced-colors: none) {
+  [data-transparency="on"] :is(.platform-windows,.desktop-web) .layout-root:has(> .layout-main > .layout-matched-pane) {
+    --shell-tint: var(--vega-hero-accent, #574547);
+    background:
+      radial-gradient(ellipse at 0% 0%, color-mix(in srgb, var(--shell-tint) 14%, transparent), transparent 52%),
+      linear-gradient(165deg,#171719,#18191c);
+    & > .layout-main > .layout-content.layout-matched-pane {
+      background: linear-gradient(100deg,
+        color-mix(in srgb, var(--vega-content-pane) 85%, transparent),
+        color-mix(in srgb, var(--vega-content-pane) 98.5%, transparent) 48%);
+      border-radius: 14px 0 0 14px;
+    }
+    & .sidebar .nav-item.active .nav-indicator {
+      background: #ffffff21;
+      box-shadow: inset 0 1px #ffffff0d;
+    }
+    & .sidebar .rail-search { background: #ffffff02; }
+    & .settings-page .settings-search-input { background: #ffffff0e; }
+    & .downloads-reference-bar { background: #0c0d0fe6; }
+  }
+}
+.desktop-web .layout-content.layout-matched-pane > .search-page {
+  padding-top: 40px;
+  background: transparent;
+}
+.desktop-web .layout-main:has(> .layout-downloads-reference) { padding-top: 32px; }

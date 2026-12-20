@@ -1,0 +1,88 @@
+.download-delete-backdrop[data-slot="alert-dialog-backdrop"] {
+  position: fixed;
+  z-index: 10000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(0 0 0 / 62%);
+  overflow: auto;
+}
+.download-delete-backdrop [data-slot="alert-dialog-container"] {
+  width: min(400px, 100%);
+  min-width: 0;
+}
+.download-delete-dialog[data-slot="alert-dialog-dialog"] {
+  position: relative;
+  display: grid;
+  gap: 16px;
+  box-sizing: border-box;
+  width: 100%;
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  padding: 22px;
+  border: 1px solid var(--outline-variant, #38393e);
+  border-radius: 18px;
+  background: var(--surface-container-high, #202126);
+  color: var(--on-surface, #f5f5f7);
+  box-shadow: 0 18px 60px #0008;
+  overflow-wrap: anywhere;
+}
+.download-delete-dialog [data-slot="alert-dialog-header"] {
+  display: grid;
+  gap: 12px;
+  padding-inline-end: 28px;
+}
+.download-delete-dialog [data-slot="alert-dialog-heading"] {
+  margin: 0;
+  font-size: 1.2rem;
+  line-height: 1.3;
+  font-weight: 650;
+}
+.download-delete-dialog [data-slot="alert-dialog-body"] {
+  color: var(--on-surface-variant, #d0d0d5);
+  font-size: .9rem;
+  line-height: 1.5;
+}
+.download-delete-dialog p { margin: 0; }
+.download-delete-dialog [data-slot="alert-dialog-icon"] {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: #f9676a24;
+  color: #ff9b9d;
+}
+.download-delete-dialog svg { width: 19px; height: 19px; }
+.download-delete-dialog [data-slot="alert-dialog-footer"] {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.download-delete-dialog button {
+  display: inline-grid;
+  place-items: center;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 9px;
+  background: #fff1;
+  color: inherit;
+  font: inherit;
+  font-size: .88rem;
+  cursor: pointer;
+}
+.download-delete-dialog .button--danger {
+  background: #b72b46;
+  color: #fff;
+}
+.download-delete-dialog button[data-hovered] { filter: brightness(1.18); }
+.download-delete-dialog button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.download-delete-dialog [data-slot="alert-dialog-close-trigger"] {
+  position: absolute;
+  inset-block-start: 14px;
+  inset-inline-end: 14px;
+  padding: 7px;
+  background: transparent;
+}

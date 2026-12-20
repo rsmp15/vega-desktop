@@ -42,9 +42,9 @@ export const DataStorageSettings: React.FC = () => {
     try {
       const saved = await exportBackup(selection);
       setShowBackupExportDialog(false);
-      if (saved) toast("Backup exported");
+      if (saved) toast({type: "success", message: "Backup exported"});
     } catch (error) {
-      toast(error instanceof Error ? error.message : "Could not process backup");
+      toast({type: "error", title: "Could not process backup", message: error instanceof Error ? error.message : "Try again."});
     } finally {
       setBackupBusy(false);
     }
@@ -59,7 +59,7 @@ export const DataStorageSettings: React.FC = () => {
       setPendingImportBackup(backup);
       setPendingImportInspection(inspectBackupImport(backup));
     } catch (error) {
-      toast(error instanceof Error ? error.message : "Could not process backup");
+      toast({type: "error", title: "Could not process backup", message: error instanceof Error ? error.message : "Try again."});
     } finally {
       setBackupBusy(false);
     }
@@ -80,7 +80,7 @@ export const DataStorageSettings: React.FC = () => {
       setPendingImportInspection(null);
       window.location.reload();
     } catch (error) {
-      toast(error instanceof Error ? error.message : "Could not process backup");
+      toast({type: "error", title: "Could not process backup", message: error instanceof Error ? error.message : "Try again."});
       setBackupBusy(false);
     }
   };

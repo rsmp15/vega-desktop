@@ -1,6 +1,6 @@
 /* Windows reference layouts. The shared Downloads controls remain available on other hosts. */
 .platform-windows .layout-main:has(> .layout-downloads-reference) { padding-top: 32px; }
-.platform-windows .layout-content.layout-downloads-reference {
+:is(.platform-windows,.desktop-web) .layout-content.layout-downloads-reference {
   padding: 0;
   border-radius: 12px 0 0 0;
   color: #dededf;
@@ -18,7 +18,7 @@
   min-height: 100%;
   color: #dededf;
 }
-.platform-windows .layout-downloads-reference .downloads-page.downloads-reference { padding: 0 0 42px; }
+:is(.platform-windows,.desktop-web) .layout-downloads-reference .downloads-page.downloads-reference { padding: 0 0 42px; }
 .downloads-reference-bar {
   position: sticky;
   top: 0;
@@ -55,7 +55,7 @@
 }
 .downloads-reference-icon:hover, .downloads-reference-icon[data-state="open"] { background: #ffffff15; }
 .downloads-reference-icon:focus-visible,
-.platform-windows .layout-downloads-reference .downloads-reference .download-library-poster:focus-visible,
+:is(.platform-windows,.desktop-web) .layout-downloads-reference .downloads-reference .download-library-poster:focus-visible,
 .platform-windows .layout-downloads-reference .downloads-reference-detail .downloaded-episode-main:focus-visible {
   outline: 2px solid #3099ff;
   outline-offset: 3px;
@@ -69,15 +69,15 @@
   background: #2b2b2e;
   color: inherit;
 }
-.platform-windows .layout-downloads-reference .downloads-reference .downloads-content { padding: 38px var(--downloads-inset) 0; }
-.platform-windows .layout-downloads-reference .downloads-reference .empty-view { margin: 46px var(--downloads-inset); }
+:is(.platform-windows,.desktop-web) .layout-downloads-reference .downloads-reference .downloads-content { padding: 38px var(--downloads-inset) 0; }
+:is(.platform-windows,.desktop-web) .layout-downloads-reference .downloads-reference .empty-view { margin: 46px var(--downloads-inset); }
 .downloads-reference-no-results { color: var(--downloads-muted); }
-.platform-windows .layout-downloads-reference .downloads-reference .download-library-grid {
+:is(.platform-windows,.desktop-web) .layout-downloads-reference .downloads-reference .download-library-grid {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 138px), 176px));
   align-items: start;
   gap: 24px 20px;
 }
-.platform-windows .layout-downloads-reference .downloads-reference .download-library-card {
+:is(.platform-windows,.desktop-web) .layout-downloads-reference .downloads-reference .download-library-card {
   display: block;
   width: 100%;
   padding: 0;
@@ -86,7 +86,7 @@
   background: transparent;
   box-shadow: none;
 }
-.platform-windows .layout-downloads-reference .downloads-reference .download-library-poster {
+:is(.platform-windows,.desktop-web) .layout-downloads-reference .downloads-reference .download-library-poster {
   width: 100%;
   min-width: 0;
   aspect-ratio: 2 / 3;
@@ -94,7 +94,7 @@
   border: 0;
   border-radius: 14px;
 }
-.platform-windows .layout-downloads-reference .downloads-reference .download-library-card:has([data-artwork]) .download-library-copy,
+:is(.platform-windows,.desktop-web) .layout-downloads-reference .downloads-reference .download-library-card:has([data-artwork]) .download-library-copy,
 .downloads-reference-visually-hidden {
   position: absolute;
   width: 1px;
@@ -203,6 +203,43 @@
 .downloads-reference-properties dd { overflow-wrap: anywhere; margin: 0; }
 .downloads-reference-properties button { padding: 6px 13px; border-radius: 7px; background: #ffffff16; }
 @media (max-width: 650px) {
-  .platform-windows .layout-downloads-reference .downloads-reference .downloads-content { padding-top: 25px; }
+  :is(.platform-windows,.desktop-web) .layout-downloads-reference .downloads-reference .downloads-content { padding-top: 25px; }
   .platform-windows .layout-downloads-reference .downloads-series-page.downloads-reference-detail { padding-inline: 16px; }
 }
+
+.downloads-reference .transfer-tabs {
+  margin-inline: var(--downloads-inset);
+  width: fit-content;
+  max-width: calc(100% - 2 * var(--downloads-inset));
+}
+.downloads-reference .transfer-tabs [role="tablist"] { flex-wrap: wrap; }
+.downloads-reference .transfer-tabs [role="tab"] { padding-inline: clamp(9px, 2vw, 18px); font-size: 14px; }
+:is(.platform-windows,.desktop-web) .layout-downloads-reference .downloads-reference .transfer-tabs + .downloads-content {
+  padding-top: 12px;
+}
+.browser-downloads .download-library-poster img {
+  width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0;
+}
+.browser-downloads .download-library-card h2 {
+  font-size: 15px; font-weight: 600; margin: 12px 0 7px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.browser-downloads .download-library-card small { overflow-wrap: anywhere; color: var(--downloads-muted); }
+.browser-file-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.browser-downloads .download-library-card :is(button,.browser-file-actions a) {
+  cursor: pointer; border-radius: 16px; padding: 6px 9px; font-size: 13px;
+  color: #dcecff; background: #ffffff12;
+}
+.browser-downloads .download-library-card :is(button,.browser-file-actions a):hover { background: #ffffff22; }
+.browser-download-empty { margin: 8vh auto 0; text-align: center; max-width: 370px; }
+.browser-download-empty h2 { font-size: 20px; margin-block: 14px 5px; }
+.browser-download-empty p, .browser-download-note { font-size: 14px; line-height: 1.5; color: var(--downloads-muted); }
+.browser-download-note { text-align: center; margin: 8px auto; max-width: 560px; }
+@media(max-width:760px){
+  .browser-downloads.downloads-reference { padding: 0; --downloads-inset: 0px; }
+  .browser-downloads .download-library-grid { grid-template-columns: repeat(auto-fill,minmax(132px,1fr)); gap: 16px; }
+  .browser-downloads .transfer-tabs [role="tab"] {font-size: 13px;}
+}
+/* The tab list wraps, so HeroUI's overflow buttons are unnecessary. */
+.transfer-tabs :is(.tabs__list-container__scroll-prev,.tabs__list-container__scroll-next) { display: none; }
+.browser-download-empty > svg { margin-inline: auto; }

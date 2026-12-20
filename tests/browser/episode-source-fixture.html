@@ -1,0 +1,148 @@
+<!doctype html>
+<html>
+  <meta charset="UTF-8" />
+  <div id="root"></div>
+  <script type="module">
+    import React from "react";
+    import { createRoot } from "react-dom/client";
+    import { init } from "@noriginmedia/norigin-spatial-navigation-core";
+    import { EpisodePicker } from "/src/components/content/EpisodePicker.tsx";
+    import { LibraryCollectionDialog } from "/src/components/library/LibraryCollectionDialog.tsx";
+    import store from "/src/lib/zustand/watchListStore.ts";
+    import "/src/styles/index.css";
+    import "/src/styles/ambient.css";
+    import "/src/styles/controls.css";
+    init();
+    const root = createRoot(document.getElementById("root"));
+    const mode = location.search;
+    const data = [
+      [[360, "English"]],
+      [[360, "Hindi"]],
+      [[720, "Hindi"]],
+      [[360, "Hindi"]],
+      [
+        [720, "Hindi"],
+        [1080, "English"],
+      ],
+    ];
+    const episodes = data.map((_, i) => ({
+      link: "E" + (i + 1),
+      title: "Episode " + (i + 1),
+    }));
+    const attempts = {};
+    async function lookup(ep, signal) {
+      const n = Number(ep.link.slice(1));
+      attempts[n] = (attempts[n] || 0) + 1;
+      if (mode === "?errors") {
+        if (n === 1 && attempts[n] === 1) throw Error("offline");
+        if (n === 2) return [];
+        if (n === 3)
+          return [
+            {
+              link: "https://example.test/unknown",
+              server: "Mirror",
+              type: "mp4",
+            },
+          ];
+      }
+      if (mode === "?slow")
+        await new Promise((resolve) =>
+          signal.addEventListener("abort", () => {
+            document.body.dataset.aborted = "yes";
+            resolve();
+          }),
+        );
+      return data[n - 1].map(([quality, language], i) => ({
+        quality: String(quality),
+        language,
+        server: "Mirror " + (i + 1),
+        link: "https://example.test/" + n + "/" + i,
+        type: "mp4",
+      }));
+    }
+    function edit() {
+      // Keep manual walkthroughs independent of the user's actual library.
+      const collection = {
+        id: "demo",
+        name: "Disposable",
+        icon: "popcorn",
+        createdAt: 0,
+        updatedAt: 0,
+      };
+      store.setState({
+        collections: [collection],
+        updateCollection: (id, changes) =>
+          store.setState((state) => ({
+            collections: state.collections.map((item) =>
+              item.id === id ? { ...item, ...changes } : item,
+            ),
+          })),
+        deleteCollection: (id) =>
+          store.setState((state) => ({
+            collections: state.collections.filter((item) => item.id !== id),
+          })),
+      });
+      root.render(
+        React.createElement(LibraryCollectionDialog, {
+          open: true,
+          collection,
+          onOpenChange: (open) => {
+            if (!open)
+              root.render(
+                React.createElement(
+                  "output",
+                  null,
+                  store
+                    .getState()
+                    .collections.find((c) => c.id === collection.id)?.name ||
+                    "Deleted",
+                ),
+              );
+          },
+        }),
+      );
+    }
+    if (mode === "?providers") {
+      const {ProviderEpisodes}=await import("/src/components/content/ProviderEpisodes.tsx");
+      const {providerManager}=await import("/src/lib/services/ProviderManager.ts");
+      const {QueryClient,QueryClientProvider}=await import("@tanstack/react-query");
+      providerManager.getSearchPosts=async({providerValue})=>[{title:"Test show",link:providerValue}];
+      providerManager.getMetaData=async({link})=>({title:"Test show",type:"series",linkList:[{title:"Season 1",episodesLink:link}]});
+      providerManager.getEpisodes=async({url})=>[{title:"Episode 1",link:url+"/one"}];
+      providerManager.getStream=async({providerValue,link,isDownload})=>isDownload?[{link:"https://example.test/"+providerValue+"/"+link,server:"720p Hindi",type:"mp4"}]:[];
+      root.render(React.createElement(QueryClientProvider,{client:new QueryClient()},React.createElement(ProviderEpisodes,{
+        title:"Test show",active:"a",providers:[{value:"a",display_name:"First"},{value:"b",display_name:"Second"}],
+        episodes,lookup,progress:null,result:"",links:[],onCancel(){},onClose(){},
+        onStart:({streams},origin)=>document.body.dataset.queue=origin.provider+" "+[...streams.values()][0].link,
+      })));
+    } else if (mode === "?save") edit();
+    else {
+      function render(result = "") {
+        root.render(
+          React.createElement(EpisodePicker, {
+            episodes,
+            lookup,
+            progress: null,
+            result,
+            onReset: () => render(),
+            links: [],
+            onClose: () => root.unmount(),
+            onCancel() {},
+            onStart: ({ streams }) => {
+              render(
+                "Mock queue: " +
+                  [...streams]
+                    .map(([key, s]) => key + " " + s.server)
+                    .join(", "),
+              );
+              document.body.dataset.queue = JSON.stringify(
+                [...streams.values()].map((s) => s.link),
+              );
+            },
+          }),
+        );
+      }
+      render();
+    }
+  </script>
+</html>

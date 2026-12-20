@@ -1,0 +1,52 @@
+.option-group {
+  min-width: 0;
+  margin-block: 10px;
+  color: inherit;
+}
+.option-group [data-slot="accordion-trigger"],
+.option-group button[aria-expanded] {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0;
+  font: inherit;
+  font-size: 14px;
+  color: inherit;
+  cursor: pointer;
+}
+.option-group button[aria-expanded] svg {
+  width: 16px;
+  height: 16px;
+}
+.option-group button[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.option-group button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.picker-source {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding-block: 5px;
+}
+.picker-source select {
+  flex: 1;
+  min-width: 0;
+  color-scheme: dark;
+  padding: 6px;
+  border-radius: 8px;
+  background: #29292d;
+}
+.episode-picker .picker-retry {
+  color: #83c7ff;
+  margin-left: 8px;
+}
+.delete-file-list {
+  max-height: 26vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}

@@ -10,8 +10,8 @@ test('shared app boots and navigates without Tauri, providers or extension', asy
   await page.goto('/');
   await expect(page.locator('.layout-root')).toBeVisible();
   await expect(page.getByRole('button', {name: 'Minimize', exact: true})).toHaveCount(0);
-  await expect(page.getByRole('button', {name: 'Downloads', exact: true})).toHaveCount(0);
-  for (const [name, pathname] of [['Search', '/search'], ['Library', '/watchlist'], ['Extensions', '/extensions'], ['Settings', '/settings'], ['Home', '/']]) {
+  await expect(page.getByRole('button', {name: 'Downloads', exact: true})).toBeVisible();
+  for (const [name, pathname] of [['Search', '/search'], ['Library', '/watchlist'], ['Downloads','/downloads'], ['Extensions', '/extensions'], ['Settings', '/settings'], ['Home', '/']]) {
     await page.getByRole('navigation', {name: 'Main navigation'}).getByRole('button', {name, exact: true}).click();
     await expect(page).toHaveURL(new RegExp(`${pathname === '/' ? '/$' : pathname}`));
     await expect(page.locator('.layout-content')).toBeVisible();
@@ -46,7 +46,7 @@ test('browser settings expose supported actions and preserve browser shortcuts',
 
 test('shared TV mode supports arrow and Enter navigation in the browser shell', async ({page}) => {
   await page.goto('/settings');
-  await page.getByRole('switch', {name: 'Enable TV mode', exact: true}).setChecked(true);
+  await page.getByRole('switch', {name: 'Enable TV mode', exact: true}).press('Space');
   await expect(page.getByRole('switch', {name: 'Enable TV mode', exact: true})).toBeChecked();
   await page.goto('/');
   const navigation = page.getByRole('navigation', {name: 'Main navigation'});

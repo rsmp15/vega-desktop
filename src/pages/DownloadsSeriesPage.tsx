@@ -24,7 +24,7 @@ import "./DownloadsPage.css";
 import "./DownloadsReference.css";
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import * as Dialog from "../components/liquid-glass/glass-dialog";
-import { ConfirmActionDialog } from "../components/extensions/ConfirmActionDialog";
+import { DownloadDeleteDialog } from "../components/ui/DownloadDeleteDialog";
 import { LibraryCollectionDialog } from "../components/library/LibraryCollectionDialog";
 import { isWindowsPlatform } from "../components/layout/WindowControls";
 import { settingsStorage } from "../lib/storage";
@@ -375,7 +375,8 @@ export const DownloadsSeriesPage = () => {
       </div>
       {compact && <>
         {playlistItem && <LibraryCollectionDialog open={playlistOpen} onOpenChange={setPlaylistOpen} item={playlistItem} createForItem />}
-        <ConfirmActionDialog open={pendingDelete.length > 0} onOpenChange={open => {if (!open) setPendingDelete([]);}}
+        <DownloadDeleteDialog
+          files={pendingDelete.map(item => item.episodeName || item.title)} open={pendingDelete.length > 0} onOpenChange={open => {if (!open) setPendingDelete([]);}}
           title={pendingDelete.length > 1 ? "Delete downloads?" : "Delete download?"}
           description={"This permanently removes " + (pendingDelete.length > 1 ? pendingDelete.length + " downloaded files" : "the downloaded file") + " from this device."}
           confirmLabel="Delete" focusKeyPrefix="DOWNLOAD_EPISODE_DELETE" onConfirm={() => {

@@ -174,14 +174,17 @@
   overflow: hidden;
 }
 
+/* Keep touches on the stable carousel when an outgoing slide is removed. */
+.hero-container[data-hero-draggable] :is(.hero-track,.hero-slide-copy) { pointer-events: none; }
+.hero-container[data-slide-direction="right"] { --slide-sign: -1; }
 @media (prefers-reduced-motion: no-preference) {
   .hero-slide.arriving { animation: hero-enter 550ms cubic-bezier(.22,.7,.25,1) both; }
   .hero-slide.departing { animation: hero-exit 550ms cubic-bezier(.22,.7,.25,1) both; }
   .hero-slide-copy { animation: hero-copy-in 480ms ease-out both; }
 }
-@keyframes hero-enter { from { transform: translateX(100%); } to { transform: translateX(0); } }
-@keyframes hero-exit { from { transform: translateX(0); } to { transform: translateX(-100%); } }
-@keyframes hero-copy-in { from { opacity: 0; transform: translateX(36px); } }
+@keyframes hero-enter { from { transform: translateX(calc(100% * var(--slide-sign, 1))); } to { transform: translateX(0); } }
+@keyframes hero-exit { from { transform: translateX(0); } to { transform: translateX(calc(-100% * var(--slide-sign, 1))); } }
+@keyframes hero-copy-in { from { opacity: 0; transform: translateX(calc(36px * var(--slide-sign, 1))); } }
 
 .hero-dots {
   display: flex;

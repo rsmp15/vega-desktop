@@ -72,6 +72,7 @@ test("Windows Home fills the right pane with one navigable carousel", async ({pa
   }
   const save = hero.getByRole("button",{name:"Save to Library",exact:true});
   await save.click();
+  await expect(page.locator('[data-slot="toast-title"]').filter({hasText:"Saved to Library"})).toBeVisible();
   await expect(hero.getByRole("button",{name:"Saved to Library",exact:true})).toBeDisabled();
   const saved = await page.evaluate(()=>JSON.parse(localStorage.getItem("watchlist") || "[]"));
   expect(saved).toEqual([expect.objectContaining({title:"The Morning Show",provider:"fullhero",link:"https://fixture.vega.example/screen-0"})]);
@@ -90,13 +91,147 @@ test("Windows Home fills the right pane with one navigable carousel", async ({pa
   await expect(page.getByRole("heading",{name:"Recently Added"})).toBeVisible();
 });
 
-test("browser Home retains its existing stage", async ({page})=>{
+test("Windows Home accepts mouse drags in both directions and ignores clicks and vertical drags", async ({page}) => {
+  await seed(page, true);
+  await page.goto("/");
+  const hero = page.getByRole("region", {name: "Featured titles"});
+  const current = hero.getByRole("heading");
+  const dots = hero.locator(".hero-dot");
+  await expect(dots).toHaveCount(3);
+  const labels = await dots.evaluateAll(nodes => nodes.map(node => node.getAttribute("aria-label").slice(5)));
+  const start = labels.indexOf("The Morning Show");
+  const nextTitle = labels[(start + 1) % labels.length];
+  const previousTitle = labels[(start - 1 + labels.length) % labels.length];
+  await hero.getByRole("button", {name: "Show The Morning Show"}).click();
+  const box = await hero.boundingBox();
+  const x = box.x + box.width * 0.6;
+  const y = box.y + box.height * 0.3;
+  const drag = async (dx, dy) => {
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + dx, y + dy, {steps: 10});
+    await page.mouse.up();
+  };
+
+  await drag(-180, 8);
+  await expect(current).toHaveText(nextTitle);
+  await drag(180, 5);
+  await expect(current).toHaveText("The Morning Show");
+  await drag(180, 0);
+  await expect(current).toHaveText(previousTitle);
+  await page.mouse.click(x, y);
+  await drag(-12, 2);
+  await drag(-18, 125);
+  await expect(current).toHaveText(previousTitle);
+  await hero.getByRole("button", {name: "Save to Library", exact: true}).click();
+  await expect(hero.getByRole("button", {name: "Saved to Library", exact: true})).toBeDisabled();
+  await expect(current).toHaveText(previousTitle);
+});
+
+test.describe("Windows touchscreen", () => {
+  test.use({hasTouch: true});
+
+  test("one and two-finger swipes move the Windows carousel in both directions", async ({page}) => {
+    await seed(page, true);
+    await page.goto("/");
+    const hero = page.getByRole("region", {name: "Featured titles"});
+    const dots = hero.locator(".hero-dot");
+    await expect(dots).toHaveCount(3);
+    const labels = await dots.evaluateAll(nodes => nodes.map(node => node.getAttribute("aria-label").slice(5)));
+    const start = labels.indexOf("The Morning Show");
+    const nextTitle = labels[(start + 1) % labels.length];
+    await hero.getByRole("button", {name: "Show The Morning Show"}).click();
+    await expect(hero).toHaveCSS("touch-action", "pan-y pinch-zoom");
+    const box = await hero.boundingBox();
+    const x = Math.round(box.x + box.width * 0.65);
+    const y = Math.round(box.y + box.height * 0.32);
+    const touch = await page.context().newCDPSession(page);
+    await touch.send("Input.dispatchTouchEvent", {type: "touchStart", touchPoints: [{x,y}]});
+    for (const dx of [30, 70, 120, 170]) {
+      await touch.send("Input.dispatchTouchEvent", {type: "touchMove", touchPoints: [{x: x - dx, y}]});
+    }
+    await touch.send("Input.dispatchTouchEvent", {type: "touchEnd", touchPoints: []});
+    await expect(hero.getByRole("heading")).toHaveText(nextTitle);
+    for (const direction of [1, -1]) {
+      const points = dx => [0, 1].map(id => ({id, x: x + dx * direction, y: y + id * 65}));
+      await touch.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:points(0)});
+      for (const dx of [30, 70, 120, 170]) {
+        await touch.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:points(dx)});
+      }
+      await touch.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]});
+      await expect(hero.getByRole("heading")).toHaveText(direction === 1 ? "The Morning Show" : nextTitle);
+      await expect(hero).toHaveAttribute("data-slide-direction", direction === 1 ? "right" : "left");
+    }
+    await touch.detach();
+  });
+});
+
+test("desktop browser shares Windows carousel and keeps compact Home on narrow screens", async ({page})=>{
   await seed(page,false);
   await page.goto("/");
   await expect(page.getByRole("region",{name:"Featured titles"})).toBeVisible();
+  await expect(page.locator(".layout-home-cinema")).toBeVisible();
+  const next=page.getByRole("button",{name:"Next featured title"});
+  await expect(next).toBeVisible();
+  const heading=page.getByRole("region",{name:"Featured titles"}).getByRole("heading");
+  const initial=await heading.innerText();
+  if(process.env.VEGA_HOME_PREVIEW_DIR) await page.screenshot({path:process.env.VEGA_HOME_PREVIEW_DIR+"/web-home.png",animations:"disabled"});
+  await next.click();
+  await expect(heading).not.toHaveText(initial);
+  await page.setViewportSize({width:390,height:800});
   await expect(page.locator(".layout-home-cinema")).toHaveCount(0);
   await expect(page.getByRole("button",{name:"Next featured title"})).toHaveCount(0);
 });
+
+for (const native of [true, false]) {
+  test(`${native ? "Windows" : "Web"} trackpad moves once per horizontal swipe and leaves vertical scroll alone`, async ({page}) => {
+    await seed(page, native);
+    await page.goto("/");
+    const hero = page.getByRole("region", {name:"Featured titles"});
+    const dots = hero.locator(".hero-dot");
+    await expect(dots).toHaveCount(3);
+    await hero.hover();
+    await hero.evaluate(node => {
+      node.addEventListener("animationstart", event => {
+        if (event.animationName !== "hero-enter") return;
+        const animation = event.target.getAnimations().find(a => a.animationName === "hero-enter");
+        node.dataset.entryTransform = animation?.effect.getKeyframes()[0].transform;
+      });
+    });
+    const active = () => dots.evaluateAll(nodes => nodes.findIndex(node => node.hasAttribute("aria-current")));
+    const start = await active();
+    for (const dx of [20, 30, 30, 82, 60, 24]) await page.mouse.wheel(dx, 1);
+    await expect.poll(active).toBe((start + 1) % 3);
+    await expect(hero).toHaveAttribute("data-entry-transform", "translateX(100%)");
+    await page.mouse.wheel(-120, 0);
+    await expect.poll(active).toBe(start);
+    await expect(hero).toHaveAttribute("data-entry-transform", "translateX(-100%)");
+    await page.mouse.wheel(8, 180);
+    await expect.poll(() => page.locator(".layout-content").evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+    expect(await active()).toBe(start);
+  });
+
+  test(`${native ? "Windows" : "Web"} Home and Settings share one panel with Transparency on and off`, async ({page}) => {
+    await seed(page, native);
+    await page.goto("/");
+    const pane = page.locator(".layout-content");
+    const nav = page.getByRole("navigation", {name:"Main navigation"});
+    const panelPaint = () => pane.evaluate(el => getComputedStyle(el).background);
+    await expect(page.locator(".hero-track")).toBeVisible();
+    await expect(pane).toHaveCSS("background-image", /linear-gradient/);
+    const tinted = await panelPaint();
+    await nav.getByRole("button", {name:"Settings", exact:true}).click();
+    const transparency = page.getByRole("switch", {name:"Transparency", exact:true});
+    await expect(transparency).toBeChecked();
+    expect(await panelPaint()).toBe(tinted);
+    await transparency.press("Space");
+    await expect(pane).toHaveCSS("background-color", "rgb(12, 13, 15)");
+    const solid = await panelPaint();
+    await nav.getByRole("button", {name:"Home", exact:true}).click();
+    await expect(page.locator(".hero-track")).toBeVisible();
+    expect(await panelPaint()).toBe(solid);
+  });
+}
 
 test("Transparency responds live to warm and cool Home artwork, then goes solid when off", async ({page})=>{
   const colors=["#325FD7","#C85235","#398B6F"];
@@ -112,14 +247,18 @@ test("Transparency responds live to warm and cool Home artwork, then goes solid 
   const accent=()=>layout.evaluate(node=>node.style.getPropertyValue("--vega-hero-accent"));
   const paint=()=>layout.evaluate(node=>getComputedStyle(node).backgroundImage);
   const tabs=page.getByRole("navigation",{name:"Main navigation"});
+  await expect(carousel.locator(".hero-dot")).toHaveCount(3);
   await carousel.getByRole("button",{name:"Show The Morning Show",exact:true}).click();
+  await expect(carousel.getByRole("heading")).toHaveText("The Morning Show");
   await expect.poll(accent).toBe(colors[0]);
   const cool=await paint();
-  await expect(pane).not.toHaveCSS("background-image","none");
+  await expect(layout).toHaveCSS("background-image",/radial-gradient/);
+  await expect(pane).toHaveCSS("background-color","rgba(0, 0, 0, 0)");
   if(process.env.VEGA_AMBIENCE_CAPTURE_DIR) await page.screenshot({path:process.env.VEGA_AMBIENCE_CAPTURE_DIR+"/cool-live.png",animations:"disabled"});
-  await carousel.getByRole("button",{name:"Show 12 12 12",exact:true}).click();
+  await carousel.getByRole("button",{name:"Show 12 12 12",exact:true}).press("Enter");
+  await expect(carousel.getByRole("heading")).toHaveText("12 12 12");
   await expect.poll(accent).toBe(colors[1]);
-  expect(await paint()).not.toBe(cool);
+  await expect.poll(paint).not.toBe(cool);
   if(process.env.VEGA_AMBIENCE_CAPTURE_DIR) await page.screenshot({path:process.env.VEGA_AMBIENCE_CAPTURE_DIR+"/warm-live.png",animations:"disabled"});
   await tabs.getByRole("button",{name:"Settings",exact:true}).click();
   await expect.poll(accent).toBe(colors[1]);
@@ -133,6 +272,7 @@ test("Transparency responds live to warm and cool Home artwork, then goes solid 
   if(process.env.VEGA_AMBIENCE_CAPTURE_DIR) await page.screenshot({path:process.env.VEGA_AMBIENCE_CAPTURE_DIR+"/off-live.png",animations:"disabled"});
   await page.keyboard.press("Space");
   await expect(transparency).toBeChecked();
-  await expect(pane).not.toHaveCSS("background-image","none");
+  await expect(layout).toHaveCSS("background-image",/radial-gradient/);
+  await expect(pane).toHaveCSS("background-color","rgba(0, 0, 0, 0)");
   await expect.poll(accent).toBe(colors[1]);
 });

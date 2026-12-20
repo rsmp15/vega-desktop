@@ -70,9 +70,9 @@ export const AdvancedSettings: React.FC<AdvancedSettingsProps> = ({
   const handleExportLogs = async () => {
     setExportingLogs(true);
     try {
-      if (await exportLogs()) toast("Logs exported");
+      if (await exportLogs()) toast({type: "success", message: "Logs exported"});
     } catch (error: any) {
-      toast(String(error?.message || error || "Could not export logs"));
+      toast({type: "error", title: "Could not export logs", message: String(error?.message || "Try again.")});
     } finally {
       setExportingLogs(false);
     }
